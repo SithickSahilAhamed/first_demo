@@ -95,7 +95,7 @@ public sealed class IdentityService(InfraDb db, SymmetricSecurityKey key, IConfi
 public class HealthController(InfraDb db) : ControllerBase
 {
     [HttpGet("setup")]
-    public async Task<IActionResult> Setup([FromServices] IWebHostEnvironment env)
+    public async Task<IActionResult> Setup([FromServices] IWebHostEnvironment env,[FromServices] DemoSignIn demo)
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(4));
         try
@@ -105,7 +105,9 @@ public class HealthController(InfraDb db) : ControllerBase
             await db.Users.AsNoTracking().AnyAsync(ct);
             await db.RefreshTokens.AsNoTracking().AnyAsync(ct);
             await db.AuthenticationAudit.AsNoTracking().AnyAsync(ct);
-            return Ok(new { code = "READY", qa = env.IsEnvironment("QA"), next = "Sign in", reference = HttpContext.TraceIdentifier });
+            Response.Headers.CacheControl = "no-store";
+            var demoAccounts = await demo.FieldDirectory(db,HttpContext,ct);
+            return Ok(new { code = "READY", qa = env.IsEnvironment("QA"), demoRoles = demo.Choices(HttpContext), demoAccounts, next = "Sign in", reference = HttpContext.TraceIdentifier });
         }
         catch
         {
@@ -125,12 +127,17 @@ public class AuthController(InfraDb db, IdentityService accounts) : ControllerBa
 {
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest input) => StatusCode(201, Envelope.Ok(IdentityService.Dto(await accounts.Create(input, Request)), "User registered successfully with default role"));
+    [HttpPost("demo-credentials/{alias}")]
+    public Task<Envelope> DemoCredentials(string alias,[FromServices] DemoSignIn demo) =>
+        demo.Select(db,HttpContext,alias);
+
     [HttpPost("login")]
-    public async Task<Envelope> Login(LoginRequest input)
+    public async Task<Envelope> Login(LoginRequest input,[FromServices] DemoSignIn demo)
     {
         string email = input.Email.Trim().ToLowerInvariant();
         var u = await db.Users.SingleOrDefaultAsync(x => x.Email == email);
-        if (u == null || !BCryptNet.Verify(input.Password, u.PasswordHash) || u.Status != "ACTIVE")
+        if (u == null || u.Status != "ACTIVE" || !DemoJourney.Allows(u.Id) ||
+            (!await demo.Redeem(db,HttpContext,u,input.Password) && !BCryptNet.Verify(input.Password, u.PasswordHash)))
             throw new ApiFailure("Invalid email or password");
         u.LastLoginAt = DateTimeOffset.UtcNow;
         return Envelope.Ok(await accounts.Issue(u, HttpContext, false), "Authentication successful");

@@ -1,3 +1,5 @@
+import {RegisterLink} from '../components/layout/DutyActions';
+import {SiteSummary} from './SiteAccess';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeParams, routeNavigate, Link } from '../navigation';
@@ -114,7 +116,7 @@ export const WorkAssignmentDetailPage = () => {
     const isTerminal = assignment?.status === 'COMPLETED' || assignment?.status === 'CANCELLED';
     const isVendor = user?.role === 'VENDOR';
     const canCancel = (hasPermission('WORK_ASSIGNMENT_CANCEL') || user?.role === 'PLATFORM_ADMIN' || user?.role === 'PROJECT_MANAGER') && !isTerminal;
-    const canRelease = !isVendor && (user?.role === 'PLATFORM_ADMIN' ||
+    const canRelease = !assignment.executionId && !isVendor && (user?.role === 'PLATFORM_ADMIN' ||
         user?.role === 'PROJECT_MANAGER' ||
         user?.role === 'FIELD_ENGINEER' ||
         hasPermission('WORK_ASSIGNMENT_RELEASE'));
@@ -135,12 +137,13 @@ export const WorkAssignmentDetailPage = () => {
                     "Back to Work Allocation"))));
     }
     return (element(PageContainer, null,
-        element("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6" },
+        element(SiteSummary, {assignment}),
+            element("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6" },
             element(Link, { to: isVendor ? '/my-work' : '/work-allocation', className: "inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors" },
                 element(ArrowLeft, { className: "w-4 h-4" }),
                 element("span", null, isVendor ? 'Back to My Work' : 'Back to Work Allocation Ledger')),
             element("div", { className: "flex items-center gap-3" },
-                isVendor && assignment.status === 'ASSIGNED' && (element(Fragment, null,
+                isVendor && !assignment.executionId && assignment.status === 'ASSIGNED' && (element(Fragment, null,
                     element("button", { onClick: () => handleStatusTransition('ACCEPTED'), disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors" },
                         element(CheckCircle2, { className: "w-4 h-4" }),
                         "Accept Assignment"),
@@ -150,10 +153,10 @@ export const WorkAssignmentDetailPage = () => {
                         }, disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg text-sm font-medium transition-colors" },
                         element(XCircle, { className: "w-4 h-4" }),
                         "Reject"))),
-                isVendor && assignment.status === 'ACCEPTED' && (element("button", { onClick: () => handleStatusTransition('IN_PROGRESS'), disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors" },
+                isVendor && !assignment.executionId && assignment.status === 'ACCEPTED' && (element("button", { onClick: () => handleStatusTransition('IN_PROGRESS'), disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors" },
                     element(Play, { className: "w-4 h-4" }),
                     "Start Work")),
-                isVendor && assignment.status === 'IN_PROGRESS' && (element("button", { onClick: () => handleStatusTransition('COMPLETED', 'Vendor completed work and submitted for prerequisite release review'), disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors" },
+                isVendor && !assignment.executionId && assignment.status === 'IN_PROGRESS' && (element("button", { onClick: () => handleStatusTransition('COMPLETED', 'Vendor completed work and submitted for prerequisite release review'), disabled: actionSubmitting, className: "inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium shadow-sm transition-colors" },
                     element(CheckCircle2, { className: "w-4 h-4" }),
                     "Complete & Submit Work")),
                 canRelease && (element("button", { onClick: () => {
@@ -185,7 +188,8 @@ export const WorkAssignmentDetailPage = () => {
                                     : 'bg-rose-50 text-rose-700 border-rose-200'}` },
                             "PREREQUISITE: ",
                             assignment.releaseStatus))),
-                    element("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, assignment.title),
+                    element(RegisterLink,{id:'orders',projectId:assignment.projectId,label:'Reviewed work orders'}),
+                element("h1", { className: "text-2xl font-bold text-slate-900 tracking-tight" }, assignment.title),
                     element("p", { className: "text-sm text-slate-500 mt-1 max-w-3xl" }, assignment.description || 'No detailed scope description provided.')),
                 element("div", { className: "flex flex-col items-start lg:items-end justify-center p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 shrink-0" },
                     element("div", null,

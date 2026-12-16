@@ -34,15 +34,15 @@ export const DashboardFilters = ({ filters, projects, onApplyFilters, onClearFil
         setLocalFilters({});
         onClearFilters();
     };
-    return (element("div", { className: "bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] mb-6" },
+    return (element("div", { className: "ip-filter bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] mb-6" },
         element("form", { onSubmit: handleApply, className: "p-3.5 flex flex-wrap items-center justify-between gap-3" },
             element("div", { className: "flex items-center gap-3 flex-1 min-w-[260px]" },
                 element("div", { className: "relative flex-1" },
                     element(Search, { className: "w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" }),
-                    element("input", { type: "text", placeholder: "Search by assignment code, contractor name, work zone...", value: localFilters.search || '', onChange: (e) => handleChange('search', e.target.value), className: "w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-900" })),
-                element("div", { className: "hidden sm:flex items-center gap-1.5 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-xs text-ink-primary" },
+                    element("input", { type: "text", 'aria-label':'Search assignments, contractors or zones', placeholder: "Search assignments, contractors or zones" , value: localFilters.search || '', onChange: (e) => handleChange('search', e.target.value), className: "w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-900" })),
+                element("div", { className: "flex items-center gap-1.5 border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-xs text-ink-primary" },
                     element(Building, { className: "w-3.5 h-3.5 text-slate-400 shrink-0" }),
-                    element("select", { value: localFilters.projectId || 'ALL', onChange: (e) => {
+                    element("select", { 'aria-label':'Filter dashboard by project', value: localFilters.projectId || 'ALL', onChange: (e) => {
                             handleChange('projectId', e.target.value);
                             onApplyFilters({ ...localFilters, projectId: e.target.value === 'ALL' ? undefined : e.target.value });
                         }, className: "bg-transparent font-medium focus:outline-none cursor-pointer max-w-[140px] truncate" },

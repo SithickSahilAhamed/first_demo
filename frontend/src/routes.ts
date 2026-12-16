@@ -109,6 +109,24 @@ export class PartiesComponent extends PageView { constructor(){super(Parties)} }
 import {Assurance} from './pages/Assurance';
 @Component({template:"",host:{style:"display:contents"}})
 export class AssuranceComponent extends PageView { constructor(){super(Assurance)} }
+import {DeliveryPage,CommunityPage} from './pages/Delivery';
+@Component({template:"",host:{style:"display:contents"}})
+export class DeliveryComponent extends PageView {constructor(){super(DeliveryPage)}}
+@Component({template:"",host:{style:"display:contents"}})
+export class CommunityComponent extends PageView {constructor(){super(CommunityPage)}}
+import {ExecutionPage} from './pages/Execution';
+@Component({template:"",host:{style:"display:contents"}})
+export class ExecutionComponent extends PageView { constructor(){super(ExecutionPage)} }
+import {ReservationsPage,PermitsPage} from './pages/SiteAccess';
+@Component({template:"",host:{style:"display:contents"}})
+export class ReservationsComponent extends PageView { constructor(){super(ReservationsPage)} }
+@Component({template:"",host:{style:"display:contents"}})
+export class PermitsComponent extends PageView { constructor(){super(PermitsPage)} }
+import {TermsPage,OrdersPage} from './pages/ReviewedWork';
+@Component({template:"",host:{style:"display:contents"}})
+export class TermsPageComponent extends PageView { constructor(){super(TermsPage)} }
+@Component({template:"",host:{style:"display:contents"}})
+export class OrdersPageComponent extends PageView { constructor(){super(OrdersPage)} }
 import {FundingPage,NoticePage,MapPage,Discovery} from './pages/Registers';
 @Component({template:"",host:{style:"display:contents"}})
 export class FundingPageComponent extends PageView { constructor(){super(FundingPage)} }
@@ -118,7 +136,13 @@ export class NoticePageComponent extends PageView { constructor(){super(NoticePa
 export class MapPageComponent extends PageView { constructor(){super(MapPage)} }
 @Component({template:"",host:{style:"display:contents"}})
 export class DiscoveryComponent extends PageView { constructor(){super(Discovery)} }
-export const routes:Routes=[{path:"",pathMatch:"full",redirectTo:"overview"},
+import {FieldWorkspace,siteGuard} from './field/workspace';
+import {TasksPage} from './pages/TasksPage';
+@Component({template:"",host:{style:"display:contents"}})
+export class TasksComponent extends PageView {constructor(){super(TasksPage)}}
+export const routes:Routes=[
+{path:"my-tasks",component:TasksComponent,data:{permission:""}},
+{path:"operations/dispatch",component:FieldWorkspace,canActivate:[siteGuard]},{path:"",pathMatch:"full",redirectTo:"overview"},
 {path:"login",component:LoginPageComponent,data:{permission:""}},
 {path:"unauthorized",component:UnauthorizedPageComponent,data:{permission:""}},
 {path:"overview",component:OverviewPageComponent,data:{permission:"VIEW_OVERVIEW"}},
@@ -157,6 +181,13 @@ export const routes:Routes=[{path:"",pathMatch:"full",redirectTo:"overview"},
 {path:"profile",component:ProfilePageComponent,data:{permission:""}},
 {path:"operations/packages",component:FundingPageComponent,data:{permission:""}},
 {path:"operations/notices",component:NoticePageComponent,data:{permission:""}},
+{path:"operations/terms",component:TermsPageComponent,data:{permission:""}},
+{path:"operations/delivery",component:DeliveryComponent,data:{permission:""}},
+{path:"community",component:CommunityComponent,data:{permission:""}},
+{path:"operations/execution",component:ExecutionComponent,data:{permission:""}},
+{path:"operations/reservations",component:ReservationsComponent,data:{permission:""}},
+{path:"operations/permits",component:PermitsComponent,data:{permission:""}},
+{path:"operations/orders",component:OrdersPageComponent,data:{permission:""}},
 {path:"operations/extents",component:MapPageComponent,data:{permission:""}},
 {path:"tenders",component:DiscoveryComponent,data:{permission:""}},
 {path:"**",component:NotFoundPageComponent,data:{permission:""}},

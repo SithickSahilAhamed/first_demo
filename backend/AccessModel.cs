@@ -76,6 +76,7 @@ public sealed partial class InfraDb
         PartyModel(b);
         AssuranceModel(b);
         CapitalModel(b);
+        DispatchModel(b);
         var p=b.Entity<Party>().ToTable("access_parties");
         p.HasOne<VendorsRow>().WithMany().HasForeignKey(x=>x.VendorId);
         p.HasIndex(x=>x.VendorId).IsUnique();

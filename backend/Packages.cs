@@ -141,7 +141,7 @@ public sealed class PackagesController(InfraDb db,AuditService audit):Controlled
         var amount=Money(x.Amount);
         if(x.AdjustmentOf!=null){
             var original=await Db.Journal.SingleOrDefaultAsync(j=>j.PackageId==a.Id&&j.Id==x.AdjustmentOf&&j.Status=="POSTED"&&j.Amount>0);
-            if(original==null || amount>original.Amount+await Db.Journal.Where(j=>j.AdjustmentOf==x.AdjustmentOf).SumAsync(j=>j.Amount))
+            if(original==null || original.Source.StartsWith("WO/") || amount>original.Amount+await Db.Journal.Where(j=>j.AdjustmentOf==x.AdjustmentOf).SumAsync(j=>j.Amount))
                 throw Error("adjustmentOf","Choose a posted source with enough outstanding commitment.");
             amount=-amount;
         }

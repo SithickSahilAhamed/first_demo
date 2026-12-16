@@ -92,7 +92,7 @@ export const AnalyticsPage = () => {
         { stage: 'Settled', amount: (dashboard?.totalSettledSimulatedAmount || 0) / 100000, fill: '#10B981' },
     ];
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Operational Analytics & Command Center", subtitle: "Live cross-project telemetry, contractor delivery velocity, and cryptographic governance.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Operations analytics", subtitle: "Compare project progress and contractor performance.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element("span", { className: "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" }),
                 "Live DB Telemetry"), actions: element("div", { className: "flex items-center gap-2" },
                 element("button", { onClick: () => setShowConfigModal(true), className: "px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5" },

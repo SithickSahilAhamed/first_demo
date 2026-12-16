@@ -129,7 +129,7 @@ export const ReportsPage = () => {
         }
     };
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Enterprise Data Reports & Export Center", subtitle: "Export cryptographic audit logs, empirical 10-KPI vendor analytics, and operational ledgers in standard CSV format.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Reports", subtitle: "Export activity, contractor performance and work records as CSV files.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element(FileSpreadsheet, { className: "w-3.5 h-3.5 text-blue-600" }),
                 "CSV Export Engine"), actions: element("button", { onClick: fetchJobs, disabled: loading, className: "p-1.5 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50", title: "Refresh Jobs" },
                 element(RefreshCw, { className: `w-4 h-4 ${loading ? 'animate-spin' : ''}` })) }),

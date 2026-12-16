@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 public record SpecialistScope(string Parent,string Child,string Buyer,string Work,string Extent,
-    DateTimeOffset Start, DateTimeOffset End, decimal Amount);
+    DateTimeOffset Start, DateTimeOffset End, decimal Amount,string? OrderId=null);
 public record ApprovedOrder(string Party,string Buyer,string[] Work,string[] Extents,DateTimeOffset Start,DateTimeOffset End,decimal Limit);
 
 public static class PartyEligibility

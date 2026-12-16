@@ -1,0 +1,9 @@
+rule,ui,api,entity,reviewer,tests,result,evidence,dependency
+M05.1,/operations/terms,terms/version + original,TermSource / ContractDocumentsRow / VendorAgreementVersionsRow,Author and reviewer,S04-01 S04-04,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Approved real samples
+M05.2,/operations/terms,terms/classify + intelligence/extract-contract-requirements,TermSource / TermClause,Author,S04-02 S04-03 S04-04,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,English text only. Owner corpus and OCR unavailable
+M05.3,/operations/terms,terms/detail + annotate,TermClause / ClauseReview,Qualified reviewer,S04-04 S04-05,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Authentic amendment acceptance
+M05.4,/operations/terms,terms/confirm,ClauseReview / ImpactHold,Independent reviewer and downstream signers,S04-05 S04-06 S04-14,PASS,VERIFICATION.md and tests/s04.mjs,No live payment-instruction link
+M06.1,/operations/orders,orders/draft + issue + parties/review,WorkOrder / OrderLink / BudgetEntry / SpecialistGrant,Issuer and separate contract manager,S04-07 S04-08 S04-14 S04-15,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Specialist field access remains closed
+M06.2,/operations/orders,orders/boq,BoqLine / MeasuredStage,Author and engineer,S04-09 S04-15,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Owner rounding approval and broader pricing samples
+M06.3,/operations/orders,orders/plan + approve + field,StagePlan / PlanApproval / OrderMilestone,Designated engineer,S04-10 S04-11 S04-14 S04-15,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Field photographs and lab or witness decisions
+M06.4,/operations/orders,orders/respond + answer,OrderReply / WorkOrder,Vendor representative and issuer,S04-12 S04-13 S04-15,PASS,VERIFICATION.md and tests/s04.mjs and tests/s04-browser.mjs,Scheduling and permit release closed

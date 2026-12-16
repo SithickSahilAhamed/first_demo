@@ -1,0 +1,36 @@
+route,role,width,overflow,action,result,screenshot
+/operations/reservations,planner,320,0,"Keyboard focus and 200% zoom, Check availability",PASS,planner-operations-320.png
+/operations/reservations,planner,360,0,"Keyboard focus and 200% zoom, Check availability",PASS,planner-operations-360.png
+/operations/reservations,planner,390,0,"Keyboard focus and 200% zoom, Check availability",PASS,planner-operations-390.png
+/operations/reservations,planner,768,0,"Keyboard focus and 200% zoom, Check availability",PASS,planner-operations-768.png
+/operations/reservations,planner,1280,0,"Keyboard focus and 200% zoom, Check availability",PASS,planner-operations-1280.png
+/operations/permits,lead,320,0,"Keyboard focus and 200% zoom, Check access now",PASS,lead-operations-320.png
+/operations/permits,lead,360,0,"Keyboard focus and 200% zoom, Check access now",PASS,lead-operations-360.png
+/operations/permits,lead,390,0,"Keyboard focus and 200% zoom, Check access now",PASS,lead-operations-390.png
+/operations/permits,lead,768,0,"Keyboard focus and 200% zoom, Check access now",PASS,lead-operations-768.png
+/operations/permits,lead,1280,0,"Keyboard focus and 200% zoom, Check access now",PASS,lead-operations-1280.png
+/work-zones,managera,320,0,Open access details with Enter,PASS,managera-work-zones-320.png
+/work-zones,managera,360,0,Open access details with Enter,PASS,managera-work-zones-360.png
+/work-zones,managera,390,0,Open access details with Enter,PASS,managera-work-zones-390.png
+/work-zones,managera,768,0,Open access details with Enter,PASS,managera-work-zones-768.png
+/work-zones,managera,1280,0,Open access details with Enter,PASS,managera-work-zones-1280.png
+/work-allocation,managera,320,0,Open access details with Enter,PASS,managera-work-allocation-320.png
+/work-allocation,managera,360,0,Open access details with Enter,PASS,managera-work-allocation-360.png
+/work-allocation,managera,390,0,Open access details with Enter,PASS,managera-work-allocation-390.png
+/work-allocation,managera,768,0,Open access details with Enter,PASS,managera-work-allocation-768.png
+/work-allocation,managera,1280,0,Open access details with Enter,PASS,managera-work-allocation-1280.png
+/work-allocation/s01-work-A,officer-detail,320,0,Open access details with Enter,PASS,officer-detail-work-allocation-320.png
+/work-allocation/s01-work-A,officer-detail,360,0,Open access details with Enter,PASS,officer-detail-work-allocation-360.png
+/work-allocation/s01-work-A,officer-detail,390,0,Open access details with Enter,PASS,officer-detail-work-allocation-390.png
+/work-allocation/s01-work-A,officer-detail,768,0,Open access details with Enter,PASS,officer-detail-work-allocation-768.png
+/work-allocation/s01-work-A,officer-detail,1280,0,Open access details with Enter,PASS,officer-detail-work-allocation-1280.png
+/my-work,vendora,320,0,Open access details with Enter,PASS,vendora-my-work-320.png
+/my-work,vendora,360,0,Open access details with Enter,PASS,vendora-my-work-360.png
+/my-work,vendora,390,0,Open access details with Enter,PASS,vendora-my-work-390.png
+/my-work,vendora,768,0,Open access details with Enter,PASS,vendora-my-work-768.png
+/my-work,vendora,1280,0,Open access details with Enter,PASS,vendora-my-work-1280.png
+/work-dependencies,managera,320,0,Open access details with Enter,PASS,managera-work-dependencies-320.png
+/work-dependencies,managera,360,0,Open access details with Enter,PASS,managera-work-dependencies-360.png
+/work-dependencies,managera,390,0,Open access details with Enter,PASS,managera-work-dependencies-390.png
+/work-dependencies,managera,768,0,Open access details with Enter,PASS,managera-work-dependencies-768.png
+/work-dependencies,managera,1280,0,Open access details with Enter,PASS,managera-work-dependencies-1280.png

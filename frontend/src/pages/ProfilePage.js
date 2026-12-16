@@ -1,4 +1,5 @@
 import {Delegations} from './Delegations';
+import {duties,dutyFor} from '../auth/projectDuties';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeNavigate } from '../navigation';
@@ -30,7 +31,7 @@ const PERMISSION_DESCRIPTIONS = {
     RISK_MANAGE: { label: 'Risk Mitigation Policies', desc: 'Configure threshold triggers and SLA alerts', category: 'MANAGE' }
 };
 export const ProfilePage = () => {
-    const { user, permissions, logout, updateUser, switchRole } = authState();
+    const { user, permissions, logout, updateUser, switchRole,grants } = authState();
     const { preference, resolvedTheme } = themeState();
     const navigate = routeNavigate();
     // Component state
@@ -201,7 +202,7 @@ export const ProfilePage = () => {
     const [recentOperatorAuditEvents,setRecent]=localSignal([]);
     observe(()=>{let live=true;backendClient.get('/auth/me/activity').then(r=>{if(live)setRecent(r.data.data)}).catch(()=>setRecent([]));return ()=>{live=false};},[user?.id,notification]);
     return (element(PageContainer, { className: "space-y-6" },
-        element(PageHeader, { title: "Operator Profile & Identity", subtitle: "View your authenticated infrastructure credentials, assigned platform role, and active operational permissions.", badge: element("div", { className: "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#2563EB]/10 text-[#1D4ED8] border border-[#2563EB]/30 whitespace-nowrap shrink-0" },
+        element(PageHeader, { title: "My profile", subtitle: "Check your role, permissions and display preferences.", badge: element("div", { className: "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#2563EB]/10 text-[#1D4ED8] border border-[#2563EB]/30 whitespace-nowrap shrink-0" },
                 element(ShieldCheck, { className: "w-3.5 h-3.5 text-[#2563EB]" }),
                 element("span", null, "Cryptographically Verified Session")), actions: element("div", { className: "flex items-center gap-2 flex-wrap" },
                 element("button", { type: "button", onClick: () => setIsEditModalOpen(true), className: "px-3.5 py-2 text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-lg transition-colors flex items-center gap-2 shadow-sm whitespace-nowrap shrink-0", title: "Edit Operator Profile Credentials" },
@@ -244,6 +245,11 @@ export const ProfilePage = () => {
                     element("p", { className: "text-[11px] opacity-90 mt-0.5 leading-relaxed" }, notification.description))),
             element("button", { type: "button", onClick: () => setNotification(null), className: "p-1 rounded hover:bg-black/5 text-slate-600" },
                 element(X, { className: "w-4 h-4" })))),
+        grants.length>0&&element('section',{className:'ip-role-card'},
+            element('h2',{className:'font-semibold'},'My project responsibilities'),
+            grants.map(g=>element('p',{key:g.grantId},g.projectName+' · '+(duties[dutyFor(g,user.role)]?.[0]||g.duty||'Project access'),
+                element('br',{}),duties[dutyFor(g,user.role)]?.[1])),
+            element('a',{className:'ip-action',href:'/my-tasks'},'Open my tasks')),
         element("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" },
             element("div", { className: "lg:col-span-5 space-y-6" },
                 element("div", { className: "bg-white rounded-xl border border-slate-200/90 p-6 shadow-sm space-y-6 relative overflow-hidden" },

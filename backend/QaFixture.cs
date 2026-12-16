@@ -8,10 +8,12 @@ internal static partial class QaFixture
     {
         var prior=(await db.Database.GetAppliedMigrationsAsync()).Last();
         var pending=(await db.Database.GetPendingMigrationsAsync()).Single();
-        if(!(prior.EndsWith("_ScopedDelegations") && pending.EndsWith("_LegalParties") ||
+        var site=db.Database.GetDbConnection().Database==Bootstrap.SiteSandbox && (prior.EndsWith("_SpatialAccess") && pending.EndsWith("_SiteVision") || prior.EndsWith("_SiteVision") && pending.EndsWith("_ExecutionLinks") || prior.EndsWith("_ExecutionLinks") && pending.EndsWith("_DeliveryJournal") || prior.EndsWith("_DeliveryJournal") && pending.EndsWith("_FieldAssurance"));
+        if(!site && !(prior.EndsWith("_ScopedDelegations") && pending.EndsWith("_LegalParties") ||
             prior.EndsWith("_LegalParties") && pending.EndsWith("_TransactionalAssurance") ||
-            prior.EndsWith("_TransactionalAssurance") && pending.EndsWith("_CapitalNoticeExtents"))) throw new InvalidOperationException();
-        if(!await db.SystemMetadata.AnyAsync(x=>x.Key=="S01-v1")) throw new InvalidOperationException();
+            prior.EndsWith("_TransactionalAssurance") && pending.EndsWith("_CapitalNoticeExtents") ||
+            prior.EndsWith("_CapitalNoticeExtents") && pending.EndsWith("_ReviewedOrders"))) throw new InvalidOperationException();
+        if(!site && !await db.SystemMetadata.AnyAsync(x=>x.Key=="S01-v1")) throw new InvalidOperationException();
         await db.Database.MigrateAsync();
         await db.GetService<IMigrator>().MigrateAsync(prior);
         if((await db.Database.GetPendingMigrationsAsync()).Single()!=pending) throw new InvalidOperationException();

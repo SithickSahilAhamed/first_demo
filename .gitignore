@@ -17,3 +17,5 @@ backend/uploads/
 backend/evidence/
 *.local.js
 
+
+ai-service/weights/

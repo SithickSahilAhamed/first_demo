@@ -3,51 +3,13 @@ import {element,Fragment,localSignal,derive,observe,stable,reference,authState,t
 import { X, Upload, CheckCircle, AlertTriangle, FileText, Sparkles, Cpu, FileCheck } from "../../../icons";
 import { intelligenceService } from '../../../services/intelligenceService';
 import {aiServiceClient} from '../../../services/api';
-const DEMO_PRESETS = [
-    {
-        label: '📑 Smart City Fiber & Trenching BOQ (Schedule A)',
-        title: 'Smart City Fiber Backbone & Underground Ducting BOQ Schedule',
-        contractType: 'OPTICAL_FIBER',
-        totalValue: 35000000,
-        text: `CONTRACT TENDER SPECIFICATION & BOQ SCHEDULE A
-Project: Smart City Optical Fiber & Underground Ducting
-Employer: Karnataka Urban Infrastructure Corp • Prime Contractor: Apex Infra Utilities Ltd
-Clause 1.1 — Trench Depth: Optical conduit trenching along municipal corridors must maintain a minimum continuous depth of 1.20 meters below curb datum (tolerance: ± 0.05m).
-Clause 2.3 — Warning Ribbon: 100mm retroreflective caution warning tape must be installed 300mm above conduit prior to secondary backfilling.
-Clause 3.1 — Bedding Layer: 100mm uniform screened river sand bedding cushion required under all HDPE ducts. Zero stone aggregate >2mm permitted.
-Clause 4.2 — Backfill Compaction: Earth backfilling must be compacted in 150mm lifts achieving >= 95% Modified Proctor Density.
-Clause 5.4 — Carriageway Reinstatement: Pavement trench cut flushness must meet IRC:SP:84 within ±3.0mm surface depression tolerance.`,
-    },
-    {
-        label: '🛣️ Municipal Arterial Road Resurfacing Spec (IRC:SP:84)',
-        title: 'Arterial Road Corridor Pavement Resurfacing & Drainage Spec',
-        contractType: 'ROAD_WORKS',
-        totalValue: 42000000,
-        text: `MUNICIPAL HIGHWAY & ARTERIAL ROAD ENGINEERING SPECIFICATION
-Technical Spec Code: IRC:SP:84-2019 • Urban Arterial Pavement Resurfacing
-Section 500 — Dense Bituminous Macadam (DBM): 50mm compacted wearing course layer with straight-edge depression tolerance <= 3.0mm.
-Section 300 — Sub-base Compaction: Granular sub-base layer compaction to achieve 98% Proctor Dry Density verified by nuclear gauge.
-Section 100 — Storm-water Inlets: Catch basin grates flush with pavement grade level (tolerance: ± 2mm).`,
-    },
-    {
-        label: '⚡ High-Tension Utility Power Spine Contract',
-        title: 'Underground High-Tension Power Ducting & Feeder Contract',
-        contractType: 'ELECTRICAL_GRID',
-        totalValue: 58000000,
-        text: `ELECTRICAL UTILITY INFRASTRUCTURE WORK ORDER
-High-Tension 11kV Underground Power Ducting & Encasement
-Specification 12.1 — Trench Clearance: Minimum 1.50m vertical depth from carriageway grade with concrete encasement.
-Specification 14.3 — Thermal Sand Bedding: Thermal resistivity sand backfill (120mm) surrounding power conduits.
-Specification 18.2 — Red Warning Tiles: Heavy-duty precast concrete cable protection covers positioned 250mm above conduits.`,
-    },
-];
 export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, projectName, }) => {
-    const [title, setTitle] = localSignal('Smart City Fiber Backbone & Underground Ducting BOQ Schedule');
+    const [title, setTitle] = localSignal('');
     const [contractType, setContractType] = localSignal('OPTICAL_FIBER');
-    const [totalValue, setTotalValue] = localSignal(35000000);
+    const [totalValue, setTotalValue] = localSignal('');
     const [startDate, setStartDate] = localSignal(new Date().toISOString().split('T')[0]);
     const [endDate, setEndDate] = localSignal(new Date(Date.now() + 180 * 86400000).toISOString().split('T')[0]);
-    const [description, setDescription] = localSignal(DEMO_PRESETS[0].text);
+    const [description, setDescription] = localSignal('');
     const [file, setFile] = localSignal(null);
     // Preprocessing states
     const [isPreprocessing, setIsPreprocessing] = localSignal(false);
@@ -60,7 +22,7 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
     // Run initial extraction on mount/preset
     observe(() => {
         if (isOpen && description) {
-            handlePreprocessDocument(file ? file.name : 'contract_spec.txt', description);
+            handlePreprocessDocument(file ? file.name : 'contract_spec.txt', description,file);
         }
     }, [isOpen]);
     if (!isOpen)
@@ -68,7 +30,7 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
     // Preprocessing engine
     const handlePreprocessDocument=async(docName,text,sourceFile=null)=>{
         const seq=++requestSerial.current;
-        setIsPreprocessing(true);setError(null);setPreprocessingStep(1);
+        setIsPreprocessing(true);setExtractedRequirements([]);setDetectedStandards([]);setError(null);setPreprocessingStep(1);
         try{
             const form=new FormData();
             form.append('file',sourceFile||new File([text],docName,{type:'text/plain'}));
@@ -78,27 +40,17 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
             setPreprocessingStep(3);
             setExtractedRequirements(data.requirements.map((r,i)=>({...r,requirementCode:r.requirement_code||String(i+1),requiredValue:r.required_value,measurementUnit:r.measurement_unit,permittedTolerance:r.permitted_tolerance})));
             setDetectedStandards(data.detected_standards||[]);
+            if(!data.requirements.length)setError('No supported clause was found. Supply the source page or send for manual review.');
         }catch(err){if(seq===requestSerial.current){setError(err.message);setExtractedRequirements([]);}}
         finally{if(seq===requestSerial.current)setIsPreprocessing(false);}
     };
-    // Handle Preset Selection
-    const handleSelectPreset = (preset) => {
-        setTitle(preset.title);
-        setContractType(preset.contractType);
-        setTotalValue(preset.totalValue);
-        setDescription(preset.text);
-        setFile(null);
-        handlePreprocessDocument(preset.title + '.txt', preset.text);
-    };
-    // Handle File Input Selection
     const handleFileChange = (selectedFile) => {
         if (!selectedFile)
             return;
         setFile(selectedFile);
         setTitle(selectedFile.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ') + ' Schedule');
         handlePreprocessDocument(selectedFile.name,'',selectedFile);
-        if(selectedFile.type.startsWith('text/'))selectedFile.text().then(t=>setDescription(t.slice(0,3000)));
-        else setDescription('');
+        setDescription('');
     };
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -113,10 +65,10 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                     projectId,
                     title,
                     contractType,
-                    totalValue: Number(totalValue),
+                    totalValue: totalValue===''?undefined:Number(totalValue),
                     startDate: startDate || undefined,
                     endDate: endDate || undefined,
-                    description: description || undefined,
+                    // Keep passages out of the general contract listing.
         };
         const signature=JSON.stringify(fields);
         if(pending.current?.signature!==signature){
@@ -152,30 +104,18 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                 error && (element("div", { className: "p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-xs text-red-700" },
                     element(AlertTriangle, { className: "w-4 h-4 text-red-500 shrink-0" }),
                     element("span", null, error))),
+                element("a",{href:"/operations/terms",className:"underline"},"Signed sources and independent review"),
                 element("div", null,
-                    element("label", { className: "block text-xs font-bold text-ink-primary mb-1.5 flex items-center gap-1.5" },
-                        element(Sparkles, { className: "w-3.5 h-3.5 text-blue-600" }),
-                        element("span", null, "Instant Document Presets (1-Click Test)")),
-                    element("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2" }, DEMO_PRESETS.map((p, idx) => (element("button", { type: "button", key: idx, onClick: () => handleSelectPreset(p), className: `text-left p-2 rounded-lg border text-xs transition-all cursor-pointer ${title === p.title
-                            ? 'bg-blue-50 border-blue-500 text-blue-900 font-bold shadow-xs'
-                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700 font-medium'}` },
-                        element("p", { className: "truncate font-semibold" }, p.label),
-                        element("p", { className: "text-[10px] text-slate-500 mt-0.5 font-mono" },
-                            "\u20B9 ",
-                            (p.totalValue / 10000000).toFixed(1),
-                            " Cr \u2022 ",
-                            p.contractType.replace(/_/g, ' '))))))),
-                element("div", null,
-                    element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Upload Signed Contract / Technical BOQ Document (.pdf, .txt, .docx, .json)"),
+                    element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Upload Signed Contract / Technical BOQ Document (UTF-8 .txt, max 512 KiB)"),
                     element("div", { className: "border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center transition bg-slate-50 hover:bg-slate-100/60" },
-                        element("input", { type: "file", id: "contract-doc-file", className: "hidden", accept: ".txt,.pdf,.docx,.doc,.json,.csv", onChange: (e) => handleFileChange(e.target.files?.[0] || null) }),
+                        element("input", { type: "file", id: "contract-doc-file", className: "hidden", accept: ".txt", onChange: (e) => handleFileChange(e.target.files?.[0] || null) }),
                         element("label", { htmlFor: "contract-doc-file", className: "cursor-pointer flex flex-col items-center gap-2" },
                             element("div", { className: "p-2 bg-blue-50 rounded-full text-blue-600 border border-blue-100" },
                                 element(Upload, { className: "w-5 h-5" })),
                             element("span", { className: "text-xs text-ink-primary font-bold" }, file ? file.name : 'Choose contract file or drag & drop here'),
                             element("span", { className: "text-[11px] text-ink-secondary" }, file
                                 ? `${(file.size / 1024).toFixed(1)} KB • AI Document Parser Activated`
-                                : 'System parses clauses, tolerances, standards (IRC/CPWD/IS) and milestone payment gates')))),
+                                : 'English text only. Review every proposal against the original.')))),
                 isPreprocessing ? (element("div", { className: "p-3.5 bg-navy-950 text-white rounded-xl space-y-2 border border-slate-800" },
                     element("div", { className: "flex items-center justify-between text-xs font-mono" },
                         element("span", { className: "flex items-center gap-2 text-blue-400 font-bold" },
@@ -190,17 +130,17 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                     element("p", { className: "text-[11px] text-slate-300 font-mono" },
                         preprocessingStep === 1 && 'Scanning document tokens and segmenting contractual sections...',
                         preprocessingStep === 2 && 'Detecting engineering specifications, units (mm, m, %), and tolerances...',
-                        preprocessingStep === 3 && 'Calibrating verification methods and milestone payment criteria...'))) : (
+                        preprocessingStep === 3 && 'Preparing proposals for review...'))) : (
                 /* Preprocessing Summary Banner */
                 element("div", { className: "p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between gap-3 text-xs" },
                     element("div", { className: "flex items-center gap-2 text-blue-900 font-medium" },
                         element(CheckCircle, { className: "w-4 h-4 text-blue-600 shrink-0" }),
                         element("span", null,
-                            element("strong", null, "Document Preprocessed:"),
+                            element("strong", null, "Review preview"),
                             " Extracted ",
                             element("strong", null,
                                 extractedRequirements.length,
-                                " Quality Requirements"))),
+                                " draft clauses"))),
                     element("div", { className: "flex items-center gap-1.5 flex-wrap" }, detectedStandards.map((std, i) => (element("span", { key: i, className: "text-[10px] font-mono px-2 py-0.5 bg-white text-blue-800 border border-blue-200 rounded font-semibold" }, std)))))),
                 element("div", { className: "space-y-3" },
                     element("div", null,
@@ -212,7 +152,7 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                             element("select", { value: contractType, onChange: (e) => {
                                     const ct = e.target.value;
                                     setContractType(ct);
-                                    handlePreprocessDocument(file ? file.name : 'spec.txt', description);
+                                    handlePreprocessDocument(file ? file.name : 'spec.txt', description,file);
                                 }, className: "w-full px-3 py-2 bg-white border border-surface-border rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-medium" },
                                 element("option", { value: "OPTICAL_FIBER" }, "Optical Fiber / Telecom"),
                                 element("option", { value: "CIVIL_INFRASTRUCTURE" }, "Civil Infrastructure"),
@@ -221,7 +161,7 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                                 element("option", { value: "ELECTRICAL_GRID" }, "Electrical Grid"))),
                         element("div", null,
                             element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Contract Value (\u20B9)"),
-                            element("input", { type: "number", min: "0", value: totalValue, onChange: (e) => setTotalValue(Number(e.target.value)), className: "w-full px-3 py-2 bg-white border border-surface-border rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono font-bold" }))),
+                            element("input", { type: "number", min: "0", required:true, value: totalValue, onChange: (e) => setTotalValue(Number(e.target.value)), className: "w-full px-3 py-2 bg-white border border-surface-border rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono font-bold" }))),
                     element("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
                         element("div", null,
                             element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Start Date"),
@@ -230,10 +170,10 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                             element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Target End Date"),
                             element("input", { type: "date", value: endDate, onChange: (e) => setEndDate(e.target.value), className: "w-full px-3 py-2 bg-white border border-surface-border rounded-lg text-sm text-ink-primary focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" }))),
                     element("div", null,
-                        element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Contract Clauses & Technical Specifications Stream"),
+                        element("label", { className: "block text-xs font-semibold text-ink-primary mb-1" }, "Paste text instead (replaces the selected file)"),
                         element("textarea", { rows: 3, value: description, onChange: (e) => {
-                                setDescription(e.target.value);
-                                handlePreprocessDocument(file ? file.name : 'spec.txt', e.target.value);
+                                setFile(null);setDescription(e.target.value);
+                                handlePreprocessDocument('spec.txt', e.target.value);
                             }, placeholder: "Paste contract clauses or technical BOQ text to trigger automated requirement extraction...", className: "w-full px-3 py-2 bg-white border border-surface-border rounded-lg text-xs text-ink-primary font-mono placeholder-ink-muted focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" }))),
                 element("div", null,
                     element("div", { className: "flex items-center justify-between mb-2" },
@@ -259,13 +199,13 @@ export const ContractUploadModal = ({ isOpen, onClose, onSuccess, projectId, pro
                             element("span", { className: "block text-[10px] text-slate-400 font-mono" }, req.permittedTolerance))))))),
                 element("div", { className: "pt-3 flex items-center justify-between border-t border-surface-border" },
                     element("span", { className: "text-[11px] text-slate-500 font-medium" },
-                        "Integrates with ",
-                        element("strong", null, "Milestone Gates"),
+                        "Requires ",
+                        element("strong", null, "source review"),
                         " & ",
-                        element("strong", null, "Quality QA")),
+                        element("strong", null, "separate authorisation")),
                     element("div", { className: "flex gap-2" },
                         element("button", { type: "button", onClick: onClose, disabled: isSubmitting, className: "px-4 py-2 rounded-lg text-xs font-semibold text-ink-secondary hover:text-ink-primary bg-white border border-surface-border hover:bg-slate-50 transition cursor-pointer" }, "Cancel"),
-                        element("button", { type: "submit", disabled: isSubmitting, className: "px-5 py-2 rounded-lg text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer" }, isSubmitting ? (element(Fragment, null,
+                        element("button", { type: "submit", disabled: isSubmitting||isPreprocessing||!extractedRequirements.length, className: "px-5 py-2 rounded-lg text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer" }, isSubmitting ? (element(Fragment, null,
                             element("div", { className: "w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" }),
                             element("span", null, "Processing Extraction..."))) : (element(Fragment, null,
                             element(CheckCircle, { className: "w-4 h-4" }),

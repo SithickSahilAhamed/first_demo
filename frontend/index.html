@@ -7,17 +7,17 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('color-scheme');
+          var pref = localStorage.getItem('color-scheme') || 'light';
           var meta = document.querySelector('meta[name="color-scheme"]');
           if (meta) {
             meta.content = pref === 'light' || pref === 'dark' ? pref : 'light dark';
           }
-          var isDark = pref === 'dark' || (!pref && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/infrapulse.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>InfraPulse AI — Intelligent Infrastructure Operations & Quality Governance</title>
     <meta name="description" content="Intelligent Infrastructure. Connected Execution. Verified Quality. Advanced Project Monitoring, Contractor Allocation and AI Vision Inspection." />

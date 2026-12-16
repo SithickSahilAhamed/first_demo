@@ -1,9 +1,11 @@
+import {language} from '../i18n/language';
+import {grantFor,projectLink} from '../auth/projectDuties';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeNavigate } from '../navigation';
-import { FolderKanban, HardHat, PlayCircle, FileCheck, ShieldAlert, Award, RefreshCw, Building, Shield, ArrowRight, MapPin, Sliders, Landmark, } from "../icons";
+import { FolderKanban, HardHat, PlayCircle, FileCheck, ShieldAlert, Award, RefreshCw, Truck, ChevronRight, ArrowRight, MapPin, Sliders, Landmark, } from "../icons";
 import { PageContainer } from '../components/layout/PageContainer';
-import { MetricCard } from '../components/dashboard/MetricCard';
+import { Link } from '../navigation';
 import { AssignmentStatusChart } from '../components/dashboard/AssignmentStatusChart';
 import { ProjectProgressList } from '../components/dashboard/ProjectProgressList';
 import { WorkZoneTable } from '../components/dashboard/WorkZoneTable';
@@ -20,7 +22,7 @@ import { vendorService } from '../services/vendorService';
 import {backendClient} from '../services/api';
 export const OverviewPage = () => {
     const navigate = routeNavigate();
-    const { user } = authState();
+    const { user, hasPermission } = authState();
     // State
     const [isLoading, setIsLoading] = localSignal(true);
     const [isRefreshing, setIsRefreshing] = localSignal(false);
@@ -152,88 +154,61 @@ export const OverviewPage = () => {
     }, [workZones]);
     // Active filters count
     const activeFilterCount = Object.values(filters).filter((v) => v !== undefined && v !== '' && v !== 'ALL').length;
-    const currentDateFormatted = new Date().toLocaleDateString(undefined, {
+    const currentDateFormatted = new Date().toLocaleDateString(language()+'-IN', {
         weekday: 'long',
         year: 'numeric',
         month: 'long',
         day: 'numeric',
     });
-    const isVendorRole = user?.role === 'VENDOR';
-    const isFieldEngineer = user?.role === 'FIELD_ENGINEER';
-    const activeProjectsCount = projectsProgress.filter(p => p.projectStatus === 'ACTIVE').length || (summary?.totalProjects ?? 0);
+    const activeProjectsCount=projectsProgress.filter(p=>p.projectStatus==='ACTIVE').length;
     const pendingMilestonesCount=milestones.filter(m=>!['PAID','CANCELLED'].includes(m.status)).length;
     const pendingPaymentsCount=milestones.filter(m=>['ELIGIBLE_FOR_PAYMENT','PARTIALLY_PAID'].includes(m.status)).length;
-    return (element(PageContainer, null,
-        element("div", { className: "flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/90" },
-            element("div", null,
-                element("div", { className: "flex items-center gap-2.5 flex-wrap" },
-                    element("h1", { className: "text-xl md:text-2xl font-black tracking-tight text-slate-900" }, "Infrastructure Operations Overview"),
-                    element("span", { className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0" },
-                        element("span", { className: "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" }),
-                        "Live Operations Command")),
-                element("p", { className: "text-xs text-[#718096] mt-1 font-medium" }, "Monitor projects, coordinate vendors, track work execution and verify infrastructure quality.")),
-            element("div", { className: "flex items-center gap-2.5 flex-wrap" },
-                element("span", { className: "text-xs font-medium text-ink-muted hidden md:inline" }, currentDateFormatted),
-                element("div", { className: "flex items-center gap-1.5 px-3 py-1.5 bg-white border border-surface-border rounded-lg shadow-sm text-xs text-ink-primary" },
-                    element(Building, { className: "w-3.5 h-3.5 text-slate-400 shrink-0" }),
-                    element("select", { value: filters.projectId || 'ALL', onChange: (e) => {
-                            const val = e.target.value === 'ALL' ? undefined : e.target.value;
-                            setFilters((prev) => ({ ...prev, projectId: val }));
-                        }, className: "bg-transparent font-semibold focus:outline-none cursor-pointer max-w-[160px] truncate" },
-                        element("option", { value: "ALL" }, "All Authorized Projects"),
-                        projectsList.map((p) => (element("option", { key: p.id, value: p.id },
-                            p.code,
-                            " - ",
-                            p.name))))),
-                user && (element("div", { className: "flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 shadow-xs" },
-                    element(Shield, { className: "w-3.5 h-3.5 text-[#2563EB]" }),
-                    element("span", { className: "font-semibold" }, user.fullName),
-                    element("span", { className: "text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded-md bg-blue-50 text-[#1D4ED8] border border-blue-200" }, user.role))),
-                element("button", { type: "button", onClick: handleRefresh, className: "flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:text-[#2563EB] hover:border-blue-200 hover:bg-blue-50/40 transition-all shadow-xs", title: "Refresh operational data" },
-                    element(RefreshCw, { className: `w-3.5 h-3.5 text-[#2563EB] ${isRefreshing ? 'animate-spin' : ''}` }),
-                    element("span", { className: "hidden sm:inline" }, "Refresh")))),
-        element(DashboardFilters, { filters: filters, projects: projectsList, onApplyFilters: handleApplyFilters, onClearFilters: handleClearFilters, activeCount: activeFilterCount }),
-        isVendorRole && (element("div", { className: "mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-white to-[#F0F9FF] text-slate-900 shadow-[0_2px_10px_rgba(37,99,235,0.06)] border border-blue-200/90 flex items-center justify-between gap-4" },
-            element("div", { className: "flex items-center gap-3.5" },
-                element("div", { className: "w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shadow-[0_2px_8px_rgba(37,99,235,0.28)] shrink-0" },
-                    element(HardHat, { className: "w-5 h-5" })),
-                element("div", null,
-                    element("h3", { className: "font-bold text-sm text-slate-900" }, "Contractor Work Allocation Hub"),
-                    element("p", { className: "text-xs text-slate-600 mt-0.5" }, "Displaying only authorized work packages assigned directly to your organization."))),
-            element("button", { type: "button", onClick: () => navigate('/work-allocation'), className: "px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-[0_2px_8px_rgba(37,99,235,0.25)] whitespace-nowrap shrink-0" },
-                element("span", null, "My Work Orders"),
-                element(ArrowRight, { className: "w-3.5 h-3.5" })))),
-        isFieldEngineer && (element("div", { className: "mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#EFF6FF] via-white to-[#F0FDFA] text-slate-900 shadow-[0_2px_10px_rgba(37,99,235,0.06)] border border-blue-200/90 flex items-center justify-between gap-4" },
-            element("div", { className: "flex items-center gap-3.5" },
-                element("div", { className: "w-10 h-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shadow-[0_2px_8px_rgba(37,99,235,0.28)] shrink-0" },
-                    element(FileCheck, { className: "w-5 h-5" })),
-                element("div", null,
-                    element("h3", { className: "font-bold text-sm text-slate-900" }, "Field Engineering & Prerequisite Clearance Hub"),
-                    element("p", { className: "text-xs text-slate-600 mt-0.5" }, "Review submitted work assignments and authorize release clearance for downstream activities."))),
-            element("button", { type: "button", onClick: () => navigate('/work-allocation?status=SUBMITTED_FOR_REVIEW'), className: "px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-[0_2px_8px_rgba(37,99,235,0.25)] whitespace-nowrap shrink-0" },
-                element("span", null, "Review Queue"),
-                element(ArrowRight, { className: "w-3.5 h-3.5" })))),
-        isLoading ? (element(DashboardSkeleton, null)) : (element("div", { className: "space-y-6" },
-            element("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" },
-                element(MetricCard, { title: "Total Projects", value: summary?.totalProjects ?? 0, subtitle: "Portfolio scope", icon: FolderKanban, accentColor: "navy", onClick: () => navigate('/projects') }),
-                element(MetricCard, { title: "Active Projects", value: activeProjectsCount, subtitle: "Under execution", icon: PlayCircle, accentColor: "teal", onClick: () => navigate('/projects') }),
-                element(MetricCard, { title: "Registered Vendors", value: registeredVendors, subtitle: "Qualified contractors", icon: HardHat, accentColor: "amber", onClick: () => navigate('/vendors') }),
-                element(MetricCard, { title: "Active Work Assignments", value: summary?.activeAssignments ?? 0, subtitle: "Field work orders", icon: Sliders, accentColor: "blue", onClick: () => navigate('/work-allocation') }),
-                element(MetricCard, { title: "Work Awaiting Inspection", value: summary?.awaitingReview ?? 0, subtitle: "Submitted packages", icon: FileCheck, accentColor: "purple", alertBadge: summary && summary.awaitingReview > 0 ? 'Review' : undefined, onClick: () => navigate('/quality-inspection') }),
-                element(MetricCard, { title: "Quality Issues", value: summary?.dependencyBlocked ?? 0, subtitle: "Dependency blockers", icon: ShieldAlert, accentColor: "rose", alertBadge: summary && summary.dependencyBlocked > 0 ? 'BLOCKED' : undefined, onClick: () => {
-                        const el = document.getElementById('dependency-monitor-section');
-                        if (el)
-                            el.scrollIntoView({ behavior: 'smooth' });
-                    } }),
-                element(MetricCard, { title: "Pending Milestones", value: pendingMilestonesCount, subtitle: "Approval checkpoints", icon: Landmark, accentColor: "amber", onClick: () => navigate('/milestones') }),
-                element(MetricCard, { title: "Pending Payments", value: pendingPaymentsCount, subtitle: "Eligible for release", icon: Award, accentColor: "emerald", onClick: () => navigate('/milestones') })),
+    const destination=id=>{
+        const grant=grantFor(authState(),id,filters.projectId);
+        return grant&&projectLink(id,grant);
+    };
+    const action=(label,path,icon,primary=false)=>element(Link,{to:path,className:'ip-action'+(primary?' primary':'')},element(icon,{size:17}),label);
+    const dispatch=destination('execution'),delivery=destination('delivery');
+    const work=user?.role==='VENDOR'?'/my-work':'/work-allocation';
+    const review=hasPermission('REVIEW_EVIDENCE')?'/quality-inspection':delivery;
+    const metric=(label,value,icon,tone,path,extra,count,target)=>{
+        const row=(to,content)=>to?element(Link,{to},content,element(ChevronRight,{size:15})):
+            element('span',{},content);
+        return element('div',{className:'ip-stat '+tone},
+            row(path,element('div',{},element('span',{},label),element('strong',{},value??'—'),element(icon,{size:21}))),
+            row(target,element('span',{},element('b',{},count??'—'),' '+(count===1?extra.slice(0,-1):extra))));
+    };
+    return element(PageContainer,{className:'ip-overview'},
+        element('div',{className:'ip-page-heading'},
+            element('div',{},element('h1',{},'Operations overview'),element('p',{},currentDateFormatted)),
+            element('div',{className:'ip-actions'},
+                element('button',{type:'button',className:'ip-action',onClick:handleRefresh,disabled:isRefreshing,'aria-label':'Refresh operational data',title:'Refresh operational data'},
+                    element(RefreshCw,{size:16,className:isRefreshing?'animate-spin':''}),element('span',{},'Refresh')),
+                delivery&&action('Inspection & bills',delivery,FileCheck),
+                user?.role==='VENDOR'?action('My work orders',work,HardHat,true):
+                user?.role!=='PROJECT_MANAGER'?action('My tasks','/my-tasks',ShieldAlert,true):
+                dispatch&&action('Open dispatch',dispatch,Truck,true))),
+        element(DashboardFilters,{filters,projects:projectsList,onApplyFilters:handleApplyFilters,onClearFilters:handleClearFilters,activeCount:activeFilterCount}),
+        !isLoading&&!summary&&element('p',{role:'alert'},'Summary unavailable. Refresh to try again.'),
+        isLoading ? element(DashboardSkeleton,null) : element('div',{className:'space-y-6'},
+            element('div',{className:'ip-stats'},
+                metric('Projects',summary?.totalProjects,FolderKanban,'blue',hasPermission('VIEW_PROJECTS')?'/projects':null,
+                    'active projects',activeProjectsCount,hasPermission('VIEW_PROJECTS')?'/projects?status=ACTIVE':null),
+                metric('Active assignments',summary?.activeAssignments,Sliders,'teal',hasPermission('VIEW_ASSIGNED_WORK')?work:dispatch,
+                    'registered vendors',registeredVendors,hasPermission('VENDOR_VIEW')?'/vendors':null),
+                element('div',{className:'ip-stat amber'},
+                    element(Link,{to:review||'/my-tasks'},element('div',{},element('span',{},'Awaiting inspection'),element('strong',{},summary?.awaitingReview??'—'),element(FileCheck,{size:21})),element(ChevronRight,{size:15})),
+                    element('button',{onClick:()=>document.getElementById('dependency-monitor-section')?.scrollIntoView({block:'center'})},
+                        element('span',{},element('b',{},summary?.dependencyBlocked??'—'),' dependency blockers'),element(ChevronRight,{size:15}))),
+                metric('Pending milestones',pendingMilestonesCount,Landmark,'violet',hasPermission('VIEW_MILESTONES')?'/milestones':null,
+                    'pending payments',pendingPaymentsCount,hasPermission('VIEW_MILESTONES')?'/milestones':null)),
             element("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-6" },
-                element("div", { className: "lg:col-span-5" },
+                element("div", { className: "lg:col-span-6" },
                     element(AssignmentStatusChart, { data: distribution, total: distributionTotal, selectedStatus: selectedStatus, onSelectStatus: (status) => {
                             setSelectedStatus(status === selectedStatus ? undefined : status);
-                            navigate(`/work-allocation?status=${status}`);
+                            navigate('/work-allocation?'+new URLSearchParams({status,...(filters.projectId?{projectId:filters.projectId}:{})}));
                         } })),
-                element("div", { className: "lg:col-span-7" },
+                element("div", { className: "lg:col-span-6" },
                     element(ProjectProgressList, { projects: projectsProgress }))),
             element("div", { id: "dependency-monitor-section" },
                 element(DependencyMonitor, { blockedAssignments: blockedDependencies, readyAssignments: readyDependencies, totalBlocked: totalBlocked, totalReady: totalReady })),
@@ -244,8 +219,8 @@ export const OverviewPage = () => {
                             element("div", null,
                                 element("h3", { className: "font-bold text-sm text-ink-primary flex items-center gap-2" },
                                     element(MapPin, { className: "w-4 h-4 text-blue-600" }),
-                                    "Spatial Operational Work-Zone Grid"),
-                                element("p", { className: "text-xs text-ink-secondary" }, "Leaflet GIS mapping with persisted coordinates")),
+                                    "Work zone map"),
+                                element("p", { className: "text-xs text-ink-secondary" }, "Registered work locations.")),
                             selectedZone && (element("span", { className: "text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-navy-800 font-bold" }, selectedZone.zoneCode))),
                         element("div", { className: "flex-1 min-h-[420px] flex flex-col" },
                             element(WorkZoneMap, { zones: mapZones, selectedZoneId: selectedZone?.workZoneId, onSelectZone: (zone) => {
@@ -273,5 +248,5 @@ export const OverviewPage = () => {
                 element("div", { className: "lg:col-span-6" },
                     element(VendorWorkloadTable, { vendors: vendorsWorkload })),
                 element("div", { className: "lg:col-span-6" },
-                    element(RecentActivityTimeline, { events: recentEvents, totalElements: recentTotal, hasMore: hasMoreEvents, onLoadMore: handleLoadMoreActivity, isLoadingMore: isLoadingMoreActivity })))))));
+                    element(RecentActivityTimeline, { events: recentEvents, totalElements: recentTotal, hasMore: hasMoreEvents, onLoadMore: handleLoadMoreActivity, isLoadingMore: isLoadingMoreActivity })))));
 };

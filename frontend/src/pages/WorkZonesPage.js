@@ -1,3 +1,5 @@
+import {RegisterLink} from '../components/layout/DutyActions';
+import {SiteSummary} from './SiteAccess';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeSearchParams } from '../navigation';
@@ -296,14 +298,15 @@ export const WorkZonesPage = () => {
         }
     };
     return (element(PageContainer, null,
-        element('nav',{className:'flex flex-wrap gap-4 text-sm font-semibold underline mb-3'},
-                element('a',{href:'/operations/extents'},'Boundary review'),
-                element('a',{href:'/operations/notices'},'Tender register')),
-            element(PageHeader, { title: "Geographical Work Zones", subtitle: "PIN-code mapped spatial sectors coordinating infrastructure work packages, real GIS boundaries, and contractor allocation.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200" }, isFiltered
+        element(PageHeader, { title: "Work zones", subtitle: "Find a zone by PIN code and check site boundaries.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200" }, isFiltered
                 ? `Showing ${filteredZones.length} of ${allZones.length} Registered Zones`
                 : `${allZones.length} Registered Zones`), actions: canManageZones ? (element("button", { onClick: handleOpenCreateModal, className: "inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors" },
                 element(Plus, { className: "w-4 h-4" }),
                 "Register Work Zone")) : undefined }),
+        element('nav',{className:'ip-actions mb-4'},
+                element(RegisterLink,{id:'extents',label:'Boundary review'}),
+                element(RegisterLink,{id:'notices',label:'Tender register'})),
+            element(SiteSummary, {}),
         element("div", { className: "bg-white rounded-xl border border-surface-border p-4 shadow-card mb-6" },
             element("div", { className: "grid grid-cols-1 sm:grid-cols-12 gap-3 items-center" },
                 element("div", { className: "relative sm:col-span-4" },

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 
 [Route("api/v1/extents")]
-public sealed class ExtentsController(InfraDb db,AuditService audit):ControlledController(db,audit)
+public sealed class ExtentsController(InfraDb db,AuditService audit,SpatialDecision access):ControlledController(db,audit)
 {
     public record Geo(string Type,double[][][] Coordinates);
     public record Section(string Name,decimal Start,decimal End,Geo Geometry);
@@ -114,6 +114,8 @@ public sealed class ExtentsController(InfraDb db,AuditService audit):ControlledC
             if(m.PreviousId!=null){
                 var old=await Db.Extents.SingleAsync(a=>a.Id==m.PreviousId&&a.Status=="APPROVED");
                 old.Status="REPLACED";old.Revision++;
+                foreach(var active in await Db.Bookings.Where(b=>b.ExtentId==old.Id&&b.OccupiedAt!=null&&b.ClearedAt==null).ToListAsync())
+                    await access.TaskFor(active,"MAP_REVIEW","map/"+m.Id);
                 foreach(var w in await Affected(m).ToListAsync())
                     Db.Impacts.Add(new(){PreviousId=old.Id,ExtentId=m.Id,AssignmentId=w.Id,AuthorityId=m.AuthorityId,
                         Action=w.Status is "IN_PROGRESS" or "SUBMITTED_FOR_REVIEW"?"NOTIFY":"HOLD"});

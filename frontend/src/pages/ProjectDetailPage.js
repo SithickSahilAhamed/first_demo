@@ -1,3 +1,4 @@
+import {RegisterLink} from '../components/layout/DutyActions';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeParams, routeNavigate, Link } from '../navigation';
@@ -230,10 +231,7 @@ export const ProjectDetailPage = () => {
             element(Link, { to: "/projects", className: "inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-blue-600 transition-colors" },
                 element(ArrowLeft, { className: "w-3.5 h-3.5" }),
                 element("span", null, "Back to Projects Registry"))),
-        element('nav',{className:'flex flex-wrap gap-4 text-sm font-semibold underline mb-3'},
-                element('a',{href:'/operations/packages?projectId='+encodeURIComponent(project.id)},'Funding and packages'),
-                element('a',{href:'/operations/notices'},'Tender register')),
-            element(PageHeader, { title: project.projectName, subtitle: project.description || 'Infrastructure lifecycle initiative under municipal jurisdiction.', badge: element("div", { className: "flex items-center gap-2" },
+            element(PageHeader, { title: project.projectName, subtitle: project.description || 'Review the project scope, site activity and contractors.', badge: element("div", { className: "flex items-center gap-2" },
                 element("span", { className: "px-2.5 py-1 text-xs font-mono font-bold bg-blue-50 text-blue-800 rounded-md border border-blue-200" }, project.projectCode),
                 element(StatusBadge, { status: project.status, size: "sm" })), actions: element("div", { className: "flex flex-wrap items-center gap-2" },
                 canManage && (element("button", { onClick: () => setIsEditModalOpen(true), className: "flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 text-ink-primary rounded-lg text-xs font-semibold hover:bg-slate-50 transition-all shadow-sm" },
@@ -248,6 +246,10 @@ export const ProjectDetailPage = () => {
                 canManage && (element("button", { onClick: handleOpenAssociateModal, className: "flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.22)] rounded-lg text-xs font-semibold hover:bg-[#1D4ED8] transition-all shadow-sm" },
                     element(Plus, { className: "w-3.5 h-3.5 text-blue-400" }),
                     element("span", null, "Associate Vendor")))) }),
+        element('nav',{className:'ip-actions mb-6','aria-label':'Project workflow'},
+            [['packages','Funding and packages'],['notices','Tender register'],['orders','Work orders'],
+             ['execution','Dispatch and progress'],['delivery','Inspection and bills']].map(([route,label])=>
+                element(RegisterLink,{key:route,id:route,projectId:project.id,label}))),
         element("div", { className: "grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8" },
             element("div", { className: "lg:col-span-2 space-y-6" },
                 element("div", { className: "bg-white rounded-xl p-5 border border-surface-border shadow-card" },

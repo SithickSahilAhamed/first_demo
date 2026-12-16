@@ -3,7 +3,7 @@ import path from 'node:path';
 import {credentials,factor} from './qa.mjs';
 import assert from 'node:assert/strict';
 const titles=['Email','Insufficient Role','Infrastructure Operations Overview','Infrastructure Projects','QA corridor shared','Project Activity','Geographical Work Zones','PIN-Code-Based','QA work A','QA work A','Infrastructure Work Dependency','Vendor Work Orders','Contractor & Vendor','QA contractor A','Contractor Operational Audit','WorkerTrust','InfraPulse Intelligence','AI Visual Quality','Quality Inspection & Human','QA-S02','Corrective Action & Rework','Vendor Remediation','Photographic Evidence','Milestone & Payment','Operational Analytics','Contractor Performance','QA contractor A','Multi-Contractor','Project Performance','Centralized Enterprise','Centralized Enterprise','Enterprise Data','Platform User','Organisations and representatives','Record assurance','Operator Profile','Route Not Found'];
-const all=[...fs.readFileSync('frontend/src/routes.ts','utf8').matchAll(/\{path:"([^"]+)",component:/g)].map(m=>m[1]).filter(r=>!['tenders','operations/packages','operations/extents','operations/notices'].includes(r));
+const all=[...fs.readFileSync('frontend/src/routes.ts','utf8').matchAll(/\{path:"([^"]+)",component:/g)].map(m=>m[1]).filter(r=>!['tenders','operations/packages','operations/extents','operations/terms','operations/orders','operations/reservations','operations/permits','operations/notices'].includes(r));
 const csv=row=>row.map(v=>'"'+String(v).replaceAll('"','""').replaceAll('\n',' ')+'"').join(',')+'\n';
 export async function mobile(browser,origin){
     const setup=await (await fetch(origin+'/api/health/setup')).json();

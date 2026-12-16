@@ -1,0 +1,20 @@
+route,role,device,CSS px,horizontal excess px,keyboard,result,image
+/operations/execution,vendor A,Chromium,320,<=1,not scored,saved history,progress-320.png
+/operations/execution,vendor A,Chromium,360,<=1,not scored,saved history,progress-360.png
+/operations/execution,vendor A,Chromium,390,<=1,not scored,saved history,progress-390.png
+/operations/execution,vendor A,Chromium,768,<=1,not scored,saved history,progress-768.png
+/operations/execution,vendor A,Chromium,1280,<=1,not scored,saved history,progress-1280.png
+/operations/execution,vendor A,Chromium,1440,<=1,not scored,saved history,progress-1440.png
+/operations/execution,vendor A,Chromium,390,<=1,form interaction,start to corrected progress,day1-saved.png
+/operations/execution,vendor A,Chromium,360,<=1,form interaction,start to corrected progress,day2-saved.png
+/operations/execution,vendor A,Chromium,390,<=1,form interaction,start to corrected progress,day3-saved.png
+/operations/execution,vendor A,Chromium,768,<=1,form interaction,start to corrected progress,day4-saved.png
+/operations/execution,vendor A,Chromium,360,<=1,form interaction,start to corrected progress,day36-saved.png
+/operations/execution,vendor A,Chromium,390,<=1,form interaction,start to corrected progress,day37-saved.png
+/operations/execution,vendor A,Chromium,768,<=1,form interaction,start to corrected progress,day38-saved.png
+/operations/execution,vendor A,Live Chromium 4270,320,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-320.png
+/operations/execution,vendor A,Live Chromium 4270,360,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-360.png
+/operations/execution,vendor A,Live Chromium 4270,390,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-390.png
+/operations/execution,vendor A,Live Chromium 4270,768,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-768.png
+/operations/execution,vendor A,Live Chromium 4270,1280,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-1280.png
+/operations/execution,vendor A,Live Chromium 4270,1440,0,Enter and Space,40 m history expanded and closed. Separate viewport reference.,progress-1440.png

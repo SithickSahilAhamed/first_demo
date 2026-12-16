@@ -8,13 +8,13 @@ const getSystemTheme = () => {
 const readStoredPreference = () => {
     try {
         const val = localStorage.getItem(STORAGE_KEY);
-        if (val === 'light' || val === 'dark')
+        if (val === 'light' || val === 'dark' || val === 'system')
             return val;
     }
     catch {
         // Ignore storage access errors cleanly
     }
-    return 'system';
+    return 'light';
 };
 const applyThemeToDom = (preference, resolved) => {
     if (typeof document === 'undefined')
@@ -54,7 +54,7 @@ export function buildTheme() {
     observe(() => {
         const handleStorage = (e) => {
             if (e.key === STORAGE_KEY) {
-                setPreference(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'system');
+                setPreference(e.newValue === 'system' || e.newValue === 'dark' ? e.newValue : 'light');
             }
         };
         window.addEventListener('storage', handleStorage);
@@ -63,12 +63,7 @@ export function buildTheme() {
     const setTheme = stable((next) => {
         setPreference(next);
         try {
-            if (next === 'system') {
-                localStorage.removeItem(STORAGE_KEY);
-            }
-            else {
-                localStorage.setItem(STORAGE_KEY, next);
-            }
+            localStorage.setItem(STORAGE_KEY, next);
         }
         catch {
             // Proceed even if storage persistence is blocked

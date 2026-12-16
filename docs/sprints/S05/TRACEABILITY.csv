@@ -1,0 +1,9 @@
+rule,ui,api,entities,test,result,evidence
+M08.1,/operations/reservations,POST /api/v1/reservations/check,"work_orders, extent_revisions, extent_segments, conflict_features",S05-01 S05-02,"PASS — J1 blocked, independent street free, buffer rule passed","VERIFICATION.md, tests/s05.mjs"
+M08.2,/operations/reservations,POST /api/v1/reservations/reserve,"reservations, reservation_cells, controlled_history",S05-03 S05-04,"PASS — Single winner, stable retry and rollback","VERIFICATION.md, CONCURRENCY_RESULTS.csv"
+M08.3,/operations/reservations,POST /api/v1/reservations/reschedule,"reservations, reservation_notices, occupancy_events",S05-05 S05-06,"PASS — Crossing moves preserved originals, dual-signed revision denied stale commit","VERIFICATION.md, CONCURRENCY_RESULTS.csv"
+M08.4,/operations/reservations,POST /api/v1/reservations/overrun,"occupancy_events, site_response_tasks",S05-07 S05-08,"PASS — One overrun, clearance recorded once, successor held","VERIFICATION.md, tests/s05.mjs"
+M09.1,/operations/permits,POST /api/v1/permits/record,"permit_documents, site_permits, permit_scopes",S05-09,"PASS — Protected digest verified, pending denied","VERIFICATION.md, PERMIT_MATRIX.csv"
+M09.2,/operations/permits,POST /api/v1/permits/validate,"permit_policies, permit_scopes, permit_uses",S05-10 S05-11,"PASS — A1 only, half-open local and overnight hours","VERIFICATION.md, PERMIT_MATRIX.csv"
+M09.3,/operations/permits,POST /api/v1/permits/withdraw,"site_response_tasks, permit_uses, site_permits",S05-12 S05-13,PASS — 10 active race responses and 10 blocked starts,"VERIFICATION.md, CONCURRENCY_RESULTS.csv"
+M09.4,/operations/permits,POST /api/v1/permits/emergency,"emergency_events, site_response_tasks",S05-14,"PASS — Temporary end insufficient, checked resume after reassessment","VERIFICATION.md, tests/s05.mjs"

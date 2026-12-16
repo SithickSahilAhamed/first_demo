@@ -155,7 +155,7 @@ export const VendorsPage = () => {
         { label: 'Suspended', value: 'SUSPENDED' },
     ];
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Contractor & Vendor Management", subtitle: "Empanelled infrastructure contractors, service capabilities, active corridor participation, and compliance certifications.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full border border-slate-200" },
+        element(PageHeader, { title: "Contractors", subtitle: "Find contractors by service, project or certification.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full border border-slate-200" },
                 totalElements,
                 " Contractors Empanelled"), actions: canCreate ? (element("button", { onClick: handleOpenRegisterModal, className: "flex items-center gap-2 px-3.5 py-2 bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.22)] rounded-lg text-xs font-semibold hover:bg-[#1D4ED8] transition-all shadow-sm" },
                 element(Plus, { className: "w-4 h-4 text-blue-400" }),

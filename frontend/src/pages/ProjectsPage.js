@@ -1,3 +1,4 @@
+import {RegisterLink} from '../components/layout/DutyActions';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeNavigate } from '../navigation';
@@ -48,7 +49,7 @@ export const ProjectsPage = () => {
     const [page, setPage] = localSignal(0);
     const pageSize = 8;
     const [search, setSearch] = localSignal('');
-    const [statusFilter, setStatusFilter] = localSignal('ALL');
+    const [statusFilter, setStatusFilter] = localSignal(new URLSearchParams(location.search).get('status')==='ACTIVE'?'ACTIVE':'ALL');
     const [typeFilter, setTypeFilter] = localSignal('ALL');
     const [loading, setLoading] = localSignal(true);
     const [error, setError] = localSignal(null);
@@ -219,15 +220,16 @@ export const ProjectsPage = () => {
         { label: 'Cancelled', value: 'CANCELLED' },
     ];
     return (element(PageContainer, null,
-        element('nav',{className:'flex flex-wrap gap-4 text-sm font-semibold underline mb-3'},
-                element('a',{href:'/operations/packages'},'Funding and packages'),
-                element('a',{href:'/operations/notices'},'Tender register')),
-            element(PageHeader, { title: "Infrastructure Projects", subtitle: "Master registry of municipal infrastructure development contracts, geographic corridors, and multi-vendor initiatives.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Infrastructure Projects", subtitle: "Open a project to manage its zones, contractors and work.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element("span", { className: "w-2 h-2 rounded-full bg-blue-500 animate-pulse" }),
                 totalElements,
-                " Initiatives Registered"), actions: canCreate ? (element("button", { onClick: handleOpenCreateModal, className: "flex items-center gap-2 px-3.5 py-2 bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.22)] rounded-lg text-xs font-semibold hover:bg-[#1D4ED8] transition-all shadow-sm" },
+                totalElements===1?' project':' projects'), actions: canCreate ? (element("button", { onClick: handleOpenCreateModal, className: "flex items-center gap-2 px-3.5 py-2 bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.22)] rounded-lg text-xs font-semibold hover:bg-[#1D4ED8] transition-all shadow-sm" },
                 element(Plus, { className: "w-4 h-4 text-blue-400" }),
                 element("span", null, "Register Project"))) : undefined }),
+        element('nav',{className:'ip-actions mb-5','aria-label':'Planning tools'},
+            element(RegisterLink,{id:'packages',label:'Funding and packages'}),
+            element(RegisterLink,{id:'notices',label:'Tender register'}),
+            element(RegisterLink,{id:'extents',label:'Boundary review'})),
         successToast && (element("div", { className: "mb-6 p-4 bg-emerald-50 border border-emerald-300 rounded-xl shadow-sm text-emerald-900 flex items-start justify-between gap-3 animate-in fade-in" },
             element("div", { className: "flex items-center gap-3" },
                 element(CheckCircle2, { className: "w-5 h-5 text-emerald-600 shrink-0" }),
@@ -237,7 +239,7 @@ export const ProjectsPage = () => {
                         successToast.code),
                     element("p", { className: "text-xs text-emerald-800" }, successToast.message))),
             element("button", { onClick: () => setSuccessToast(null), className: "text-emerald-700 hover:text-emerald-900 text-xs font-semibold" }, "Dismiss"))),
-        element("div", { className: "flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6" },
+        element("div", { className: "ip-project-tools flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6" },
             element(FilterBar, { options: filterOptions, selected: statusFilter, onSelect: (val) => { setStatusFilter(val); setPage(0); } }),
             element("div", { className: "flex flex-col sm:flex-row items-center gap-3" },
                 element("select", { value: typeFilter, onChange: (e) => { setTypeFilter(e.target.value); setPage(0); }, className: "w-full sm:w-44 px-3 py-1.5 text-xs bg-white border border-surface-border rounded-lg text-ink-primary" },
@@ -256,7 +258,7 @@ export const ProjectsPage = () => {
             element("p", { className: "text-xs font-bold text-red-900 mb-1" }, "Failed to Load Projects"),
             element("p", { className: "text-xs text-red-700 mb-3" }, error),
             element("button", { onClick: () => fetchProjects(), className: "px-3 py-1.5 bg-red-600 text-white rounded text-xs font-semibold hover:bg-red-700" }, "Retry"))) : projects.length === 0 ? (element(EmptyState, { icon: FolderKanban, title: "No Projects Match Filter", description: "Try broadening your search query or selecting a different status filter.", action: element("button", { onClick: () => { setSearch(''); setStatusFilter('ALL'); setTypeFilter('ALL'); setPage(0); }, className: "px-3.5 py-1.5 bg-slate-100 text-xs font-semibold rounded-lg hover:bg-slate-200" }, "Reset Filters") })) : (element(Fragment, null,
-            element("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-5 mb-6" }, projects.map((project) => (element("div", { key: project.id, "data-project-item": project.projectCode, onClick: () => navigate(`/projects/${project.id}`), className: "bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover hover:border-blue-400/70 transition-all cursor-pointer flex flex-col justify-between group" },
+            element("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-5 mb-6" }, projects.map((project) => (element("a", { key: project.id, "data-project-item": project.projectCode, href:`/projects/${project.id}`, className: "bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card hover:shadow-card-hover hover:border-blue-400/70 transition-all cursor-pointer flex flex-col justify-between group" },
                 element("div", null,
                     element("div", { className: "flex items-start justify-between gap-3 mb-2" },
                         element("div", { className: "space-y-1" },
@@ -287,7 +289,7 @@ export const ProjectsPage = () => {
                                 "%")),
                         element("div", { className: "w-full bg-slate-200 rounded-full h-1.5 overflow-hidden" },
                             element("div", { className: "h-full rounded-full bg-blue-600 transition-all duration-500", style: { width: `${project.progressPercentage}%` } })),
-                        element("p", { className: "text-[10px] text-ink-muted italic" }, "Physical package execution tracks in Stage 5."))),
+                        element("p", { className: "text-[10px] text-ink-muted italic" }, "Progress across assigned work."))),
                 element("div", { className: "pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-ink-secondary" },
                     element("div", { className: "flex items-center gap-4" },
                         element("span", { className: "flex items-center gap-1" },
@@ -301,7 +303,7 @@ export const ProjectsPage = () => {
                                 "\u20B9",
                                 project.budget==null?'Restricted':Number(project.budget).toLocaleString('en-IN', { maximumFractionDigits: 0 })))),
                     element("span", { className: "text-blue-600 font-semibold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5 text-xs" },
-                        "Inspect Corridor ",
+                        "Open project ",
                         element(ChevronRight, { className: "w-3.5 h-3.5" }))))))),
             totalPages > 1 && (element("div", { className: "flex items-center justify-between pt-4 border-t border-surface-border text-xs text-ink-secondary" },
                 element("span", null,

@@ -1,0 +1,134 @@
+case,policy,extent,actor,route,outcome,owner,remedy,effective writes,durable effects,retry,unexpected errors,status,evidence
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,1200 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,167 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,143 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,134 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,145 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,132 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,220 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,124 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,123 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,151 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,127 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,128 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,119 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,117 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,126 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,149 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,157 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,138 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,156 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,same-area,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,158 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,153 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,143 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,152 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,148 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,135 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,130 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,107 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,1004 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,146 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,120 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,149 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,147 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,128 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,153 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,134 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,200/409,Manager,retain prior plan on conflict,1,131 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,146 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,160 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,153 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,cross-PIN,QA geometry,planner,reservations,409/200,Manager,retain prior plan on conflict,1,162 ms / SQL receipts and audit 1/1,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,140 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,151 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,146 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,138 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,138 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,119 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,160 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,171 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,171 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,147 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,126 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,159 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,152 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,161 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,155 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,201 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,133 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,147 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,134 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,independent,QA geometry,planner,reservations,200/200,,retain prior plan on conflict,2,166 ms / SQL receipts and audit 2/2,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,233 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,130 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,189 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,148 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,140 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,152 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,174 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,213 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,157 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,157 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,165 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,162 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,149 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,142 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,155 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,154 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,174 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,233 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,140 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+U03,crossing,QA geometry,planner,reservations,409/409,Manager,retain prior plan on conflict,0,149 ms / SQL receipts and audit 0/0,,0,PASS,Spatial
+S06-02,opposite links,QA,scoped,execution,200/422,,,1,one effective decision,0,0,PASS,Profile or Race
+S06-06,start,QA,scoped,execution,200/409,,,1,one effective decision,0,0,PASS,Profile or Race
+S06-06,same resume,QA,scoped,execution,200/200,,,1,one effective decision,1,0,PASS,Profile or Race
+S06-18,review,QA,scoped,execution,200/409,,,1,one effective decision,0,0,PASS,Profile or Race
+S06-12,written decision replay,QA,scoped,execution,200/200,,,1,one effective decision,1,0,PASS,Profile or Race
+S06-06,concurrent start 14,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 14,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 15,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 15,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 16,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 16,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 17,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 17,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 18,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 18,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 19,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 19,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 21,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 21,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 22,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 22,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 23,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 23,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 24,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 24,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 25,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 25,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 26,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 26,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 27,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 27,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 28,Earth,vendor A,execution/start,409/200/409,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 28,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 29,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 29,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 30,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 30,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 31,Earth,vendor A,execution/start,200/409/200,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 31,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 32,Earth,vendor A,execution/start,409/200/409,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 32,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-06,concurrent start 33,Earth,vendor A,execution/start,409/200/409,,,1,"one interval, occupancy and event",1,0,PASS,Repeat
+S06-02,opposite edges 33,segment,planner,execution/link,200/422,,,1,"one link, one receipt, one audit",0,0,PASS,Repeat
+S06-04,browser,Cable1,vendor,execution/start,RECEIVER,Site lead,obtain receipt,0,no start,0,0,PASS,blocked-Cable1.png
+S06-04,browser,Surface1,vendor,execution/start,RECEIVER,Site lead,obtain receipt,0,no start,0,0,PASS,blocked-Surface1.png
+S06-05,browser,ExpiryRenewed,vendor,execution/start,SITE,Permit coordinator,renew coverage,0,no start,0,0,PASS,blocked-ExpiryRenewed.png
+S06-10,browser,Earth10,vendor,execution/start,VARIATION,Contract officer,revalidate scope,0,no start,0,0,PASS,blocked-Earth10.png
+S06-12,split extra requests,Earth10,vendor A,quote,409/409,Officer,review approved amendment,0,original limit and decisions unchanged,0,0,PASS,Review
+S06-09,simultaneous,Intervention,vendor A + verifier,start + withdraw,200/200,Site lead,assess active work,1,"one withdrawal task, occupancy retained",0,0,PASS,Active
+S06-09,withdrawal first,BeforeEntry,vendor A,start,422 SITE,Permit coordinator,obtain coverage,0,no occupancy or interval,0,0,PASS,BeforeClaim
+S06-16,withdrawal on pause,Earth11,vendor A,resume,422 SITE,Permit coordinator,renew and assess,0,original occupancy retained,0,0,PASS,Boundary
+S06-08,duplicate freeze,Intervention,manager,freeze,200/200,Site lead,assess and clear,1,one task on active site,1,0,PASS,Active
+S06-10,cost bypass,Earth10,issuer,delivery/record COST,422,Issuer,deny unsupported amount,0,no positive entitlement,0,0,PASS,ClaimAttempt and Delta

@@ -1,0 +1,82 @@
+<article>
+ <small>QA demonstration · Site evidence · {{row.id}}</small>
+ <h2>{{inspector?'Review site photos':'Site photos'}}</h2>
+ <p>{{row.activity}} · {{row.specification}}</p>
+ <p>AI checks photo quality, location and time. The field engineer decides whether to keep the photo or request a retake.</p>
+ @if(writable){
+  <form #upload (submit)="$event.preventDefault();submit(upload)">
+   <label>Work stage<select name="stage" required>
+    @if(journey){<option>After</option>}@else{
+    <option value="">Choose stage</option><option [disabled]="current('Before')&&!current('Before').review">Before</option>
+    @if(row.state==='IN_PROGRESS'){<option [disabled]="current('During')&&!current('During').review">During</option><option [disabled]="current('After')&&!current('After').review">After</option>}
+    }
+   </select></label>
+   <label class="file">Original site photo<input required type="file" name="photo" accept="image/jpeg,image/png"></label>
+   <button class="primary" [disabled]="busy()">{{busy()?'Analysing…':'Analyse and submit'}}</button>
+  </form>
+  @if(journey){<small>Use 03_After.png from the demo Photos folder. The image and feedback are saved in QA.</small>}
+  @else{<small>JPEG or PNG up to 6 MB and 16 MP. Keep camera GPS and capture time enabled. Each revision is saved permanently.</small>}
+ }@else if(!inspector){<p>Uploads open when the assignment is accepted and site access is valid.</p>}
+ @if(message()){<p role="status" class="success">{{message()}}</p>}
+ @if(error()){<p class="warning" role="alert">{{error()}}</p><button (click)="load()">Refresh photos</button>}
+ @if(loading()){<p role="status">Loading site photos…</p>}
+ @if(current('Before')&&current('After')){
+  <button type="button" (click)="compare.set(!compare())">{{compare()?'Show full history':'Compare before and after'}}</button>
+ }
+ <div class="gallery">
+ @for(p of shown;track p.id){
+  @let a=p.analysis;
+  <section>
+   <div class="heading"><strong>{{p.stage}} · v{{p.revision}}</strong><b>{{p.review?.decision||'Pending review'}}</b></div>
+   <small>{{p.authorId}} · Submitted {{p.submitted|date:'medium'}}</small>
+   @if(p.url){
+    <div class="scene">
+     <img [src]="p.url" [alt]="p.stage+' site photo, revision '+p.revision">
+     @for(region of a.regions;track $index){
+      <span class="candidate" [style.left.%]="region.x*100" [style.top.%]="region.y*100" [style.width.%]="region.w*100" [style.height.%]="region.h*100" [title]="region.label"></span>
+     }
+     @for(o of a.detections;track $index){
+      <span [style.left.%]="o.x*100" [style.top.%]="o.y*100" [style.width.%]="o.w*100" [style.height.%]="o.h*100" [title]="o.label+' '+(o.confidence|percent)"></span>
+     }
+    </div>
+   }@else if(p.failed){<button (click)="load()">Retry loading photo</button>}
+   <h3>AI findings · {{a.model}}</h3>
+   <p>{{a.location}} · {{a.timing}}</p>
+   @if(a.captured){<small>Camera time {{a.captured|date:'medium'}}</small>}
+   @if(a.latitude!=null){<small>Camera GPS {{a.latitude}}, {{a.longitude}}</small>}
+   @if(!a.quality.warnings.length){<p>Image quality suitable for review</p>}
+   @for(w of a.quality.warnings;track w){<p class="warning">{{w}}</p>}
+   @if(a.similarPhoto){<p class="warning">A visually similar image is on file. Check for reuse.</p>}
+   @if(a.detections.length){
+    <small>Object confidence</small>
+    <div class="objects">@for(o of a.detections;track $index){<b>{{o.label}} {{o.confidence|percent}}</b>}</div>
+   }@else{<p>No supported people or vehicles detected.</p>}
+   @if(a.regions?.length){
+    <p class="warning">Inspect the amber outlines for {{a.activity.toLowerCase()}}. OpenCV flagged these shapes for a manual check.</p>
+    @for(region of a.regions;track $index){<small>{{region.label}}</small>}
+   }
+   <p>Work quality · {{a.assessment}}</p>
+   <small>Check the site and measurements separately. Neither object confidence nor a shape match certifies the work.</small>
+   <details><summary>Photo details</summary>
+    <small>{{a.quality.resolution_width}} × {{a.quality.resolution_height}} px · Sharpness {{a.quality.blur_score}} · Brightness {{a.quality.brightness_score}} · Contrast {{a.quality.contrast_score}}</small>
+    <small>Order revision {{p.itemVersion}} · SHA-256 {{p.sha256}}</small>
+   </details>
+   @if(p.review){
+    <strong>Engineer feedback</strong><p>{{p.review.comment}}</p>
+    <small>{{p.review.inspectorId}} · {{p.review.reviewed|date:'medium'}}</small>
+   }@else if(inspector){
+    @if(p.needsRetake){<p class="warning">This photo failed the image or site checks. Request a replacement.</p>}
+    <form #review (submit)="$event.preventDefault();submit(review,p)">
+     <label>Photo decision<select required name="decision">
+      <option value="">Choose decision</option>
+      @if(!p.needsRetake&&!row.reason){<option value="Accepted">Accept photo only</option>}
+      <option value="Returned">Request retake</option>
+     </select></label>
+     <label>Feedback for contractor<input name="comment" required minlength="4" maxlength="500"></label>
+     <button class="primary" [disabled]="!p.url||busy()">Save photo review</button>
+    </form>
+   }
+  </section>
+ }@empty{ @if(!loading()&&!error()){<p>{{journey?'No After photo submitted yet.':'No photos submitted for this assignment.'}}</p>} }
+ </div>
+</article>

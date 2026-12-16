@@ -1,9 +1,14 @@
+import {uiText} from '../i18n/language';
 // Keep the proof in this request only. A rotated session requires a fresh challenge.
 function challenge(grants) {
     return new Promise((resolve,reject)=>{
         const dialog=document.createElement('dialog');
         dialog.className='m-auto p-5 rounded-xl w-80 max-w-full shadow-xl';
         dialog.innerHTML='<form method="dialog" class="space-y-4"><h2 class="font-semibold">Verify this decision</h2><label>Delegation<select required class="w-full p-2 border"></select></label><label>Verification code<input autocomplete="one-time-code" type="password" required class="w-full border p-2"></label><div class="flex justify-between"><button formnovalidate value="cancel">Cancel</button><button class="bg-blue-700 text-white rounded p-2" value="verify">Verify</button></div></form>';
+        for(const el of dialog.querySelectorAll('h2,label,button')){
+            const text=el.firstChild;
+            if(text?.nodeType===Node.TEXT_NODE)text.nodeValue=uiText(text.nodeValue);
+        }
         const select=dialog.querySelector('select');
         for(const g of grants) select.add(new Option([g.partyId,g.projectId,g.action].join(' / '),g.id));
         dialog.onclose=()=>{

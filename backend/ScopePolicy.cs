@@ -11,6 +11,7 @@ public static class ScopePolicy
 
     public static async Task<string[]> PermissionsFor(InfraDb db,UsersRow u)
     {
+        if(Bootstrap.Demo) return ["SITE_WORKSPACE"];
         if(await Live(db,DateTimeOffset.UtcNow).AnyAsync(g=>g.UserId==u.Id && g.AuditOnly)) return ["VIEW_AUDIT_TRAIL"];
         var actions=await Live(db,DateTimeOffset.UtcNow).Where(g=>g.UserId==u.Id).Select(g=>g.Action).Distinct().ToListAsync();
         if(actions.Count==0) return [];

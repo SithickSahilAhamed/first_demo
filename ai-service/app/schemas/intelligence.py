@@ -3,6 +3,12 @@ from pydantic import BaseModel, Field
 
 
 class ExtractedRequirementItem(BaseModel):
+    page: int
+    start: int
+    end: int
+    uncertainty: str
+    rate: Optional[str] = None
+    test_method: Optional[str] = None
     requirement_code: Optional[str] = None
     work_package: str
     title: str
@@ -19,6 +25,10 @@ class ExtractedRequirementItem(BaseModel):
 
 
 class DocumentExtractionResponse(BaseModel):
+    reason_code: str
+    digest: str
+    revision: int
+    correlation: str
     status: str
     document_name: str
     detected_contract_type: str

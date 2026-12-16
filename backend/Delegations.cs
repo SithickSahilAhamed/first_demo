@@ -97,7 +97,7 @@ public class DelegationsController(InfraDb db,IVerificationFactor factor): Contr
             g.Status=="ACTIVE" && g.Action==x.Action && g.ValidFrom<x.ValidTo && x.ValidFrom<g.ValidTo))
             throw new ApiFailure("Overlapping grant",409);
         if(x.Duty!=null && !(x.Action=="FINANCE" && x.Duty=="SPONSOR" ||
-            x.Action=="REVIEW" && x.Duty is "TENDER" or "PLANNER" or "ROAD" or "UTILITY" ||
+            x.Action=="REVIEW" && x.Duty is "TENDER" or "PLANNER" or "ROAD" or "UTILITY" or "AUTHOR" or "REVIEWER" or "ENGINEER" or "ISSUER" or "COORDINATOR" or "VERIFIER" or "LEAD" or "EMERGENCY" ||
             x.Action=="MANAGE" && x.Duty=="MANAGER" && await db.Projects.IgnoreQueryFilters().AnyAsync(p=>p.Id==x.ProjectId&&p.ProjectManagerId==user.Id)))
             throw new ApiFailure("Duty and delegation do not match.",422);
         var grant=new AccessGrant{Duty=x.Duty,UserId=user.Id,PartyId=x.PartyId,ProjectId=x.ProjectId,Role=user.Role,Action=x.Action,
@@ -135,6 +135,25 @@ public sealed class Reconciliation(IServiceScopeFactory factory, ILogger<Reconci
     public static async Task End(InfraDb db,AccessGrant g,string status,string actor,string reason)
     {
         g.Status=status;g.RevokedAt=DateTimeOffset.UtcNow;g.RevokerId=actor;g.Reason=reason;g.Revision++;
+        if(g.ProjectId!=null){
+            var impacted=from r in db.Executions join b in db.Bookings on r.BookingId equals b.Id join w in db.Orders on b.OrderId equals w.Id
+                where r.ProjectId==g.ProjectId&&b.OccupiedAt!=null&&b.ClearedAt==null&&
+                (r.ManagerGrant==g.Id||b.Lead==g.UserId||w.GrantId==g.Id||
+                 db.PlanApprovals.Any(p=>p.OrderId==w.Id&&p.GrantId==g.Id)||
+                 db.Replies.Any(p=>p.OrderId==w.Id&&p.GrantId==g.Id)||
+                 db.Signatures.Any(p=>p.ExtentId==w.ExtentId&&p.GrantId==g.Id)||
+                 db.Terms.Any(t=>t.Id==w.SourceId&&t.ApprovalGrant==g.Id)||
+                 db.PermitScopes.Any(c=>c.OrderId==w.Id&&db.SitePermits.Any(p=>p.Id==c.PermitId&&p.GrantId==g.Id)))
+                select b;
+            var at=DateTimeOffset.UtcNow;
+            foreach(var row in await impacted.ToListAsync()){
+                var trigger="grant/"+g.Id+"/"+g.Revision;
+                if(!await db.SiteTasks.AnyAsync(t=>t.BookingId==row.Id&&t.Trigger==trigger)){
+                    db.SiteTasks.Add(new(){BookingId=row.Id,Kind="AUTHORITY_REVIEW",Trigger=trigger,Owner=row.Lead,
+                        Status="OPEN",Due=at.AddMinutes(15),EscalateAt=at.AddMinutes(30)});
+                }
+            }
+        }
         await db.Proofs.Where(p=>p.GrantId==g.Id && !p.Used).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Used,true));
         if(g.Action=="REVIEW")
         foreach(var review in await db.HumanInspectionReviews.Where(r=>r.ReviewerId==g.UserId && r.CompletedAt==null &&
@@ -183,6 +202,9 @@ public sealed class Reconciliation(IServiceScopeFactory factory, ILogger<Reconci
             await Lock(db);
             await PartyEligibility.Expire(db,DateTimeOffset.UtcNow);
             await Sweep(db);
+            var siteClock=scope.ServiceProvider.GetRequiredService<SiteClock>();
+            if(!siteClock.Test||Environment.GetEnvironmentVariable("S05_MANUAL_SWEEP")!="1")
+                await scope.ServiceProvider.GetRequiredService<SpatialDecision>().Sweep();
             await tx.CommitAsync(ct);
         }
         catch(Exception e) when(!ct.IsCancellationRequested){log.LogWarning("Grant reconciliation deferred {Reason}",e.GetType().Name);}

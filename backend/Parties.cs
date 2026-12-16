@@ -185,7 +185,7 @@ public class PartiesController(InfraDb db,IHostEnvironment env,AuditService audi
             !await db.Parties.AnyAsync(p=>p.Id==s.Child && p.ParentId==s.Parent && p.Kind=="SPECIALIST" &&
                 db.Qualifications.Any(a=>a.ProjectId==q.ProjectId && a.PartyId==p.Id && a.Status=="VERIFIED" && a.ValidFrom<=DateTimeOffset.UtcNow && a.ValidTo>DateTimeOffset.UtcNow)))
             throw Invalid("scope","Check the verified prime and specialist",403);
-        var reason=PartyEligibility.Refusal(s,null,0)!;
+        var reason=s.OrderId==null?PartyEligibility.Refusal(s,null,0)!:"Awaiting independent order review";
         Finish(q,"PENDING",reason,System.Text.Json.JsonSerializer.Serialize(s));
         return Envelope.Ok(new{status="PENDING",reason,q.Revision});
     }
@@ -193,9 +193,48 @@ public class PartiesController(InfraDb db,IHostEnvironment env,AuditService audi
     public async Task<Envelope> ReviewScope(Review x)
     {
         var q=await Load(x.Id);
-        var d=await db.Decisions.Where(d=>d.QualificationId==q.Id && d.Action=="PENDING").OrderByDescending(d=>d.Id).FirstOrDefaultAsync();
+        var d=await db.Decisions.Where(d=>d.QualificationId==q.Id && d.Action=="PENDING").OrderByDescending(d=>d.Revision).FirstOrDefaultAsync();
         if(d==null || d.ActorId==Actor || q.VerifierId==Actor) throw Invalid("id","A separate contract manager must review this proposal.",403);
+        var s=System.Text.Json.JsonSerializer.Deserialize<SpecialistScope>(d.Proposal!)!;
+        var now=DateTimeOffset.UtcNow;
+        var w=await db.Orders.SingleOrDefaultAsync(o=>o.Id==s.OrderId&&o.Status=="ACCEPTED"&&o.ProjectId==q.ProjectId&&o.BuyerId==Grant.PartyId&&
+            db.Terms.Any(t=>t.Id==o.SourceId&&t.Status=="APPROVED")&&db.Extents.Any(e=>e.Id==o.ExtentId&&e.Revision==o.MapRevision&&e.Status=="APPROVED")&&
+            db.Awards.Any(a=>a.Id==o.AwardId&&a.Status=="CONFIRMED"&&db.Notices.Any(n=>n.Id==a.TenderId&&n.Status=="PUBLISHED"&&!n.Outage&&n.Due>now&&
+                !db.Notices.Any(r=>r.Root==n.Root&&r.Revision>n.Revision)))&&db.Parties.Any(p=>p.Id==q.PartyId&&p.Active&&p.VendorId==o.VendorId));
+        var child=await db.Qualifications.SingleOrDefaultAsync(c=>c.PartyId==s.Child&&c.ProjectId==q.ProjectId&&c.Status=="VERIFIED"&&
+            db.Parties.Any(p=>p.Id==c.PartyId&&p.Kind=="SPECIALIST"&&p.ParentId==q.PartyId&&p.Active));
+        async Task<bool> Proven(Qualification a)=>a.Status=="VERIFIED"&&a.RepresentationProof!=null&&a.VerifierId!=null&&a.VerifierId!=a.RepresentativeId&&
+            a.ValidFrom<=now&&a.ValidTo>=s.End&&a.ValidTo>now&&a.Categories.Split(',').Contains(s.Work)&&
+            await db.Users.AnyAsync(u=>u.Id==a.RepresentativeId&&u.Status=="ACTIVE")&&
+            await db.Memberships.AnyAsync(m=>m.QualificationId==a.Id&&m.UserId==a.RepresentativeId&&!m.Invalidated&&m.AcceptedAt!=null);
+        string? refusal="Approved BR-06 order required";
+        if(w!=null&&child!=null&&d.ActorId==q.RepresentativeId&&await Proven(q)&&await Proven(child)&&
+            await ScopePolicy.Live(db,now).AnyAsync(g=>g.ProjectId==q.ProjectId&&g.PartyId==q.PartyId&&g.UserId==d.ActorId&&g.Action=="SUBMIT")&&
+            await ScopePolicy.Live(db,now).AnyAsync(g=>g.Id==w.GrantId&&g.Revision==w.GrantVersion&&g.Duty=="ISSUER")){
+            var order=new ApprovedOrder(q.PartyId,w.BuyerId,[w.Activity],[w.SegmentId],
+                w.Start.ToDateTime(TimeOnly.MinValue,DateTimeKind.Utc),w.End.ToDateTime(TimeOnly.MaxValue,DateTimeKind.Utc),w.Total);
+            var scopes=db.Specialists.Where(z=>z.OrderId==w.Id);
+            refusal=PartyEligibility.Refusal(s,order,await scopes.SumAsync(z=>z.Amount));
+            if(await scopes.AnyAsync(z=>z.ChildId==s.Child))refusal="Specialist already assigned";
+            if(refusal==null){
+                db.Specialists.Add(new(){OrderId=w.Id,ParentId=q.PartyId,ChildId=s.Child,QualificationId=child.Id,ActorId=Actor,
+                    Start=s.Start,End=s.End,Work=s.Work,SegmentId=s.Extent,Amount=s.Amount});
+                Finish(q,"APPROVE_SCOPE",Required(x.Reason,"reason"),d.Proposal);
+                return Envelope.Ok(new{status="APPROVED",q.Revision});
+            }
+        }
         Finish(q,"PENDING_REVIEW",Required(x.Reason,"reason"),d.Proposal);
-        return Envelope.Ok(new{status="PENDING",reason="Approved BR-06 order required",q.Revision});
+        return Envelope.Ok(new{status="PENDING",reason=refusal,q.Revision});
+    }
+    [HttpGet("specialist-scopes")]
+    public async Task<Envelope> Scopes(){
+        var now=DateTimeOffset.UtcNow;
+        return Envelope.Ok(await db.Specialists.Where(s=>s.Start<=now&&s.End>=now&&
+            db.Qualifications.Any(q=>q.Id==s.QualificationId&&q.RepresentativeId==Actor&&q.Status=="VERIFIED"&&q.ValidTo>now&&
+                db.Memberships.Any(m=>m.QualificationId==q.Id&&m.UserId==Actor&&!m.Invalidated&&m.AcceptedAt!=null))&&
+            db.Orders.IgnoreQueryFilters().Any(o=>o.Id==s.OrderId&&o.Status=="ACCEPTED"&&
+                db.Terms.IgnoreQueryFilters().Any(t=>t.Id==o.SourceId&&t.Status=="APPROVED")&&
+                db.Awards.Any(a=>a.Id==o.AwardId&&a.Status=="CONFIRMED")&&db.Extents.Any(e=>e.Id==o.ExtentId&&e.Status=="APPROVED")))
+            .Select(s=>new{s.OrderId,s.Work,s.SegmentId,s.Amount,s.Start,s.End}).ToListAsync());
     }
 }

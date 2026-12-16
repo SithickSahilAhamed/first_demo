@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <title>InfraPulse</title>
+  <defs>
+    <linearGradient id="mint" x1="5" y1="2" x2="42" y2="47" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#99FBE1"/>
+      <stop offset="1" stop-color="#27DCC1"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#mint)"/>
+  <g stroke="#082F49" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 23Q10 21 14 12Q24 25 34 12Q38 21 42 23" stroke-width="2.8"/>
+    <path d="M14 10V36M34 10V36" stroke-width="3.6"/>
+    <path d="M6 29H20L23 24L26 34L29 29H42" stroke-width="3.4"/>
+  </g>
+</svg>

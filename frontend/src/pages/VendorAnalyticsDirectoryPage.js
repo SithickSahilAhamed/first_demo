@@ -105,7 +105,7 @@ export const VendorAnalyticsDirectoryPage = () => {
         : '0';
     const sufficientCount = vendors.filter((v) => v.dataSufficiencyStatus === 'SUFFICIENT_DATA').length;
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Contractor Performance Directory & Rankings", subtitle: "Objective 10-KPI evaluation engine, explainable weighted scoring, and empirical tier allocations.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Contractor performance", subtitle: "Compare contractor rankings and see how each score is calculated.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element(HardHat, { className: "w-3.5 h-3.5 text-blue-600" }),
                 vendors.length,
                 " Contractors Evaluated"), actions: element("div", { className: "flex items-center gap-2" },

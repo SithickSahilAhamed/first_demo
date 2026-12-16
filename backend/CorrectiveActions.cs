@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 [Route("api/v1")]
-public class CorrectiveActionController(InfraDb context, AuditService recorder) : ReviewOps(context, recorder)
+public class CorrectiveActionController(InfraDb context, AuditService recorder,SpatialDecision site) : ReviewOps(context, recorder)
 {
     async Task<CorrectiveActionsRow> Find(string id) => await db.CorrectiveActions.FindAsync(id) ?? throw new ApiFailure("CorrectiveAction not found: " + id, 404);
     async Task<object> ViewAction(string id) => await Actions(db.CorrectiveActions.Where(x => x.Id == id)).SingleAsync();
@@ -45,7 +45,11 @@ public class CorrectiveActionController(InfraDb context, AuditService recorder) 
         var a = await db.WorkAssignments.FindAsync(q.AssignmentId) ?? throw new ApiFailure("Assessment is not linked to any WorkAssignment");
         var f = await Finding(x.FindingId);
         var c = new CorrectiveActionsRow { Id = NewId(), ActionCode = $"CA-{await Next("corrective_action_seq"):D5}", AssessmentId = q.Id, AssignmentId = a.Id, FindingId = f?.Id, VendorId = a.VendorId, ActionType = x.ActionType, Description = x.Description, Priority = x.Priority ?? "MEDIUM", Severity = x.Severity ?? "HIGH", Status = "OPEN", DueAt = x.DueAt, CreatedBy = Actor, CreatedAt = DateTimeOffset.UtcNow };
+        await Reconciliation.Lock(db);
         db.Add(c);
+        var active=await (from i in db.Set<DispatchItem>() join r in db.Executions on i.Id equals r.Id join b in db.Bookings on r.BookingId equals b.Id
+            where i.AssignmentId==a.Id&&b.OccupiedAt!=null&&b.ClearedAt==null select b).SingleOrDefaultAsync();
+        if(active!=null)await site.TaskFor(active,"REWORK","action/"+c.Id);
         return StatusCode(201, await Update(c, "CORRECTIVE_ACTION_CREATED", $"Created corrective action {c.ActionCode} for assignment {a.AssignmentCode}, vendor {(await db.Vendors.FindAsync(a.VendorId))?.CompanyName ?? "N/A"}", "Corrective action opened successfully: " + c.ActionCode));
     }
     [HttpPost("corrective-actions/{actionId}/assign"), HttpPatch("corrective-actions/{actionId}/assign"), Authorize("APPROVE_QUALITY_REVIEW")]

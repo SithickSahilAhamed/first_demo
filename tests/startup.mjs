@@ -38,6 +38,8 @@ try {
     assert(await page.locator('button[type=submit]').isDisabled());
     console.log('PASS login renders offline and offers retry');
   } else if(process.argv.includes('--baseline')||process.argv.includes('--mobile'))await (await import('./mobile.mjs')).mobile(browser,origin);
+  else if(process.argv.includes('--s05'))await (await import('./s05-browser.mjs')).verify(browser,origin);
+  else if(process.argv.includes('--s04'))await (await import('./s04-browser.mjs')).verify(browser,origin);
   else if(process.argv.includes('--s03'))await (await import('./s03-browser.mjs')).verify(browser,origin);
   else if(process.argv.includes('--handoff')) await (await import('./handoff.mjs')).handoff(browser,origin);
   else if(process.argv.includes('--role-change')) await (await import('./open-session.mjs')).roleChange(page,origin);

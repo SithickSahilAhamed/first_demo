@@ -176,6 +176,7 @@ public class ProjectMilestoneController(InfraDb context, AuditService recorder) 
     {
         var p = await Project(x.ProjectId);
         var g = await Agreement(x.AgreementId);
+        if(await db.Terms.AnyAsync(t=>t.AgreementId==g.Id)) throw new ApiFailure("Use the approved plan. Measurement and payment release require separate decisions.",422);
         var v = await Vendor(x.VendorId);
         if (g.Status is "TERMINATED" or "EXPIRED")
             throw new ApiFailure("Cannot create milestones for agreement in status: " + g.Status);

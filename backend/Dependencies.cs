@@ -24,7 +24,7 @@ public sealed class SchedulingService(InfraDb db)
         _ => throw new ApiFailure("Malformed JSON request payload or unreadable input")
     };
     public IQueryable<WorkTypeDependenciesRow> Applicable(string? project) => db.WorkTypeDependencies.Where(d => d.IsActive && (d.ProjectId == null || d.ProjectId == project)).OrderBy(d => d.Priority);
-    public async Task<(List<Blocked>, List<Conflict>)> Evaluate(WorkZonesRow zone, string type, DateOnly? start, DateOnly? end, string? exclude = null)
+    public async Task<(List<Blocked>, List<Conflict>)> Evaluate(WorkZonesRow zone, string type, DateOnly? start, DateOnly? end, string? exclude = null,bool physical=false)
     {
         var all = await Applicable(zone.ProjectId).ToListAsync();
         var chain = new List<WorkTypeDependenciesRow>();
@@ -40,15 +40,17 @@ public sealed class SchedulingService(InfraDb db)
             }
         }
         Traverse(type);
-        var assignments = await db.WorkAssignments.Where(a => a.ProjectId == zone.ProjectId && a.WorkZoneId == zone.Id).ToListAsync();
+        var assignments = await db.WorkAssignments.IgnoreQueryFilters().Where(a => a.ProjectId == zone.ProjectId && a.WorkZoneId == zone.Id && a.Status!="CANCELLED" && a.Status!="REJECTED" && (physical||db.VendorKey==null||db.VendorKey==a.VendorId)).ToListAsync();
+        var bound=physical?await db.Set<DispatchItem>().Where(i=>i.ZoneId==zone.Id&&i.AssignmentId!=null).Select(i=>i.AssignmentId).ToArrayAsync():[];
         var ids = assignments.Select(x => x.VendorId).Distinct().ToArray();
         var vendors = await db.Vendors.Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.CompanyName);
         var blocked = new List<Blocked>();
         var conflicts = new List<Conflict>();
-        foreach (var rule in chain.DistinctBy(x => x.PredecessorWorkType))
+        foreach (var rule in chain.DistinctBy(x => x.Id))
         {
             string pred = rule.PredecessorWorkType, name = Name(pred);
-            var a = assignments.Where(x => x.WorkType == pred).OrderByDescending(x => x.Status == "COMPLETED").FirstOrDefault();
+            var prior=assignments.Where(x=>x.WorkType==pred).ToList();
+            var a=prior.FirstOrDefault(x=>x.Status!=rule.RequiredPredecessorStatus||rule.RequiresReleaseApproval&&x.ReleaseStatus!="RELEASED")??prior.FirstOrDefault();
             void Block(string reason, string action) => blocked.Add(new(pred, name, a?.AssignmentCode, a?.Status, a?.ReleaseStatus, zone.Id, zone.ZoneName, a == null ? null : vendors.GetValueOrDefault(a.VendorId), reason, action));
             if (a == null)
                 Block($"Required prerequisite {name} has not been assigned in this work zone.", $"Assign, complete, and obtain authorized release clearance for {name}.");
@@ -64,6 +66,8 @@ public sealed class SchedulingService(InfraDb db)
         }
         foreach (var a in assignments.Where(x => x.Id != exclude).OrderBy(x => x.Status == "COMPLETED"))
         {
+            // Scheduled items are compared by exact instants and approved geometry by SpatialDecision.
+            if(physical&&bound.Contains(a.Id))continue;
             var name = Name(a.WorkType);
             var vendor = vendors.GetValueOrDefault(a.VendorId);
             void Add(string kind, string reason) => conflicts.Add(new(kind, a.AssignmentCode, a.WorkType, name, a.Status, vendor, a.PlannedStartDate, a.TargetEndDate, reason));
@@ -144,6 +148,24 @@ public class WorkDependencyController(InfraDb db, SchedulingService schedule, Au
         if(tx!=null) await tx.CommitAsync();
         return Envelope.Ok((await Get(d.Id)).Data, message);
     }
+    async Task ValidateRule(WorkTypeDependenciesRow rule){
+        if(!rule.IsActive)return;
+        if(rule.RequiredPredecessorStatus!="COMPLETED")throw new ApiFailure("A mandatory predecessor requires completion.",422);
+        var list=await db.WorkTypeDependencies.IgnoreQueryFilters().Where(r=>r.Id!=rule.Id&&r.IsActive).ToListAsync();
+        foreach(var project in rule.ProjectId==null?list.Select(x=>x.ProjectId).Append(null).Distinct():new[]{rule.ProjectId}){
+            var graph=list.Where(x=>x.ProjectId==null||x.ProjectId==project).ToLookup(x=>x.PredecessorWorkType,x=>x.SuccessorWorkType);
+            if(graph[rule.PredecessorWorkType].Contains(rule.SuccessorWorkType))throw new ApiFailure("Duplicate active dependency.",409);
+            if(Reachable(rule.SuccessorWorkType,rule.PredecessorWorkType,graph))throw new ApiFailure("Dependency cycle.",422);
+        }
+    }
+    internal static bool Reachable(string start,string goal,ILookup<string,string> graph){
+        var seen=new HashSet<string>();var stack=new Stack<string>();stack.Push(start);
+        while(stack.TryPop(out var at)){
+            if(at==goal)return true;
+            if(seen.Add(at))foreach(var child in graph[at])stack.Push(child);
+        }
+        return false;
+    }
     [HttpPost, Authorize(Policy = "DEPENDENCY_MANAGE")]
     public async Task<IActionResult> Create(RuleInput input)
     {
@@ -166,25 +188,30 @@ public class WorkDependencyController(InfraDb db, SchedulingService schedule, Au
         if (await db.WorkTypeDependencies.AnyAsync(x => x.ProjectId == project && x.SuccessorWorkType == succ && x.PredecessorWorkType == pred))
             throw new ApiFailure("A dependency rule already exists between these work types for this scope.", 409);
         var d = new WorkTypeDependenciesRow { Id = Guid.NewGuid().ToString(), ProjectId = project, PredecessorWorkType = pred, SuccessorWorkType = succ, RequiredPredecessorStatus = input.RequiredPredecessorStatus ?? "COMPLETED", RequiresReleaseApproval = input.RequiresReleaseApproval ?? true, IsActive = input.IsActive ?? true, Priority = input.Priority ?? 1, Description = input.Description, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+        await Reconciliation.Lock(db);await ValidateRule(d);
         db.WorkTypeDependencies.Add(d);
         return StatusCode(201, await Save(d, "CREATED", $"Created dependency rule: {pred} -> {succ}", "Initial setup by administrator", "Dependency rule created successfully"));
     }
     [HttpPut("{id}"), Authorize(Policy = "DEPENDENCY_MANAGE")]
     public async Task<Envelope> Update(string id, RuleInput input)
     {
+        await Reconciliation.Lock(db);
         var d = await Find(id);
         d.RequiredPredecessorStatus = input.RequiredPredecessorStatus ?? d.RequiredPredecessorStatus;
         d.RequiresReleaseApproval = input.RequiresReleaseApproval ?? d.RequiresReleaseApproval;
         d.IsActive = input.IsActive ?? d.IsActive;
         d.Priority = input.Priority ?? d.Priority;
         d.Description = input.Description ?? d.Description;
+        await ValidateRule(d);
         return await Save(d, "UPDATED", $"Updated dependency rule: {d.PredecessorWorkType} -> {d.SuccessorWorkType}", "Modified by administrator", "Dependency rule updated successfully");
     }
     [HttpPatch("{id}/status"), Authorize(Policy = "DEPENDENCY_MANAGE")]
     public async Task<Envelope> Toggle(string id, Dictionary<string, bool> body)
     {
+        await Reconciliation.Lock(db);
         var d = await Find(id);
         d.IsActive = body.GetValueOrDefault("isActive", true);
+        await ValidateRule(d);
         return await Save(d, d.IsActive ? "ACTIVATED" : "DEACTIVATED", $"Rule {id} active status set to: {d.IsActive.ToString().ToLowerInvariant()}", "Status toggle", "Dependency rule status updated successfully");
     }
     [HttpPost("/api/v1/work-assignments/validate"), Authorize(Policy = "ValidateAssignment")]
@@ -224,18 +251,31 @@ public class WorkDependencyController(InfraDb db, SchedulingService schedule, Au
                 workZoneId = "Work zone status is INACTIVE"
             }));
         var (blockedDependencies, conflicts) = await schedule.Evaluate(zone, input.WorkType, input.PlannedStartDate, input.TargetEndDate);
+        var query=from b in db.Bookings join w in db.Orders on b.OrderId equals w.Id join l in db.Boq on w.Id equals l.OrderId
+            where b.Status=="RESERVED"&&b.ZoneId==zone.Id&&b.VendorId==input.VendorId&&b.Activity==input.WorkType&&
+            b.ProjectId==project.Id&&w.Revision==b.OrderRevision&&w.Status=="ACCEPTED"&&!db.Executions.Any(e=>e.BookingId==b.Id)
+            select new{bookingId=b.Id,b.OrderId,lineId=l.Id,b.Start,b.End,b.Revision,w.Code};
+        var now=HttpContext.RequestServices.GetRequiredService<SiteClock>().Now;
+        var reservations=(await query.ToArrayAsync()).Where(b=>b.End>now&&
+            input.PlannedStartDate==DateOnly.FromDateTime(SiteClock.Local(b.Start))&&
+            input.TargetEndDate==DateOnly.FromDateTime(SiteClock.Local(b.End.AddTicks(-1)))).ToArray();
+        if(reservations.Length==1)return Ok(Envelope.Ok(new{eligible=true,dependencyEligible=blockedDependencies.Count==0,
+            code="RESERVATION_FOUND",reservations,message="Reserved order "+reservations[0].Code+". Verify permits and dependencies again before starting.",
+            blockedDependencies,conflicts,hasDuplicate=false}));
         var code = blockedDependencies.Count > 0 ? "BLOCKED" : conflicts.Count > 0 ? "CONFLICT" : "READY";
         var message = code switch
         {
             "BLOCKED" => name + " cannot be assigned because prerequisite work has not been completed and released.",
             "CONFLICT" => "Operational conflict detected in work zone: " + zone.ZoneName + ".",
-            _ => "Prerequisites satisfied and operational work zone is clear. Ready for allocation."
+            _ => reservations.Length>1?"Select an exact slot in Dispatch and daily progress.":SpatialDecision.Legacy
         };
         var duplicateAssignmentCode = conflicts.FirstOrDefault(c => c.ConflictType == "DUPLICATE_ACTIVITY")?.AssignmentCode;
         return Ok(Envelope.Ok(new
         {
-            eligible = code == "READY",
-            code,
+            eligible = false,
+            dependencyEligible = code == "READY",
+            siteHold = SpatialDecision.Legacy,
+            code=code=="READY"?"SITE_REVIEW":code,
             message,
             blockedDependencies,
             conflicts,

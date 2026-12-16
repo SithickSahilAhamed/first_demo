@@ -5,53 +5,28 @@ from app.schemas.intelligence import (
     DefectComparisonRequest,
     DefectComparisonResponse,
 )
-from app.services.contract_document_extractor import extract_requirements_from_text
+from app.services.contract_document_extractor import extract_document, MAX_BYTES
 from app.services.defect_intelligence_service import evaluate_defect_recurrence
 
 router = APIRouter(prefix="/api/v1/intelligence", tags=["InfraPulse Intelligence Suite"])
 
-MAX_DOCUMENT_SIZE = 25 * 1024 * 1024  # 25 MB
+MAX_DOCUMENT_SIZE = MAX_BYTES
 
 
 @router.post("/extract-contract-requirements", response_model=DocumentExtractionResponse)
 async def extract_contract_requirements(
     file: Optional[UploadFile] = File(None),
     text_content: Optional[str] = Form(None),
+    revision: int = Form(1, ge=1),
+    correlation: str = Form("", max_length=100),
 ):
-    """
-    Parses infrastructure contracts, BOQ specifications, and technical standards
-    to extract structured measurable requirements, tolerances, and inspection criteria.
-    """
-    filename = "manual_text_input.txt"
-    raw_text = ""
-
-    if file:
-        filename = file.filename or "contract.pdf"
-        content = await file.read()
-        if len(content) > MAX_DOCUMENT_SIZE:
-            raise HTTPException(status_code=413, detail="Document exceeds 25MB limit.")
-
-        # Attempt to decode text content safely
-        try:
-            raw_text = content.decode("utf-8", errors="ignore")
-        except Exception:
-            raw_text = str(content)
-
-    elif text_content:
-        raw_text = text_content
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail="Either a document file or text_content must be provided.",
-        )
-
-    if not raw_text.strip():
-        raise HTTPException(status_code=400, detail="Document contains no readable text.")
-
-    try:
-        return extract_requirements_from_text(raw_text, filename=filename)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Document extraction failure: {str(e)}")
+    if file is None and text_content is None:
+        raise HTTPException(status_code=400, detail="Supply a UTF-8 text agreement.")
+    raw = await file.read(MAX_BYTES + 1) if file else text_content.encode("utf-8")
+    if len(raw)>MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Maximum 512 KiB.")
+    name = (file.filename or "unknown") if file else "manual_text_input.txt"
+    return extract_document(raw, name, revision, correlation)
 
 
 @router.post("/compare-defects", response_model=DefectComparisonResponse)

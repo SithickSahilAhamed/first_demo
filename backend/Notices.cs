@@ -109,23 +109,6 @@ public sealed class NoticesController(InfraDb db,AuditService audit):ControlledC
     }
     public record SourceInput(string Id,string PackageId,string VendorId,string IssuerId,string Reference,string Scope,
         decimal Amount,string Currency,DateTimeOffset Decision,string Evidence);
-    async Task Validate(TenderRevision n,AwardRecord a,string project){
-        var p=await Db.Programmes.SingleOrDefaultAsync(p=>p.ProjectId==project&&p.Status=="ACTIVE");
-        var package=await Db.Packages.SingleOrDefaultAsync(k=>k.Id==n.PackageId&&k.ProjectId==project);
-        var now=DateTimeOffset.UtcNow;
-        if(p==null||package==null||n.PackageVersion!=package.Revision||n.Status!="PUBLISHED"||n.Outage||now>=n.Due||
-            n.Close>now||a.Decision<n.Close||a.Decision>now||a.PackageId!=package.Id||a.Scope!=package.Measure||a.Currency!=p.Currency||
-            a.IssuerId!=p.AuthorityId||Money(a.Amount)>package.Limit||await Db.Notices.AnyAsync(r=>r.Root==n.Root&&r.Revision>n.Revision))
-            throw Error("id","Check the current verified notice, closed bidding period, scope, issuer, currency, decision date and package.");
-        if(!await Db.ProjectVendors.AnyAsync(v=>v.ProjectId==project&&v.VendorId==a.VendorId&&v.AssociationStatus=="ACTIVE")||
-           !await Db.Vendors.AnyAsync(v=>v.Id==a.VendorId&&v.Status=="ACTIVE"))throw Error("vendorId","Check contractor association.");
-        foreach(var pin in await Db.TenderPins.Where(t=>t.TenderId==n.Id).Select(t=>t.Pin).ToListAsync())
-            await PartyEligibility.Allocation(Db,project,a.VendorId,pin,n.Category);
-        var live=ScopePolicy.Live(Db,now).Where(g=>g.ProjectId==project&&g.PartyId==p.AuthorityId&&!g.AuditOnly);
-        if(p.ManagerId!=a.SignerId||!await live.AnyAsync(g=>g.Id==a.GrantId&&g.Revision==a.GrantVersion&&g.Duty=="MANAGER"&&g.UserId==a.SignerId)||
-          a.OfficerId!=null&&!await live.AnyAsync(g=>g.Id==a.ApprovalId&&g.Revision==a.ApprovalVersion&&g.Duty=="TENDER"&&g.UserId==a.OfficerId))
-            throw Error("grant","Signature authority no longer current.",403);
-    }
     [HttpPost("award-source")]
     public async Task<Envelope> Sign(SourceInput x){
         Duty("MANAGER");var n=await Latest(x.Id);

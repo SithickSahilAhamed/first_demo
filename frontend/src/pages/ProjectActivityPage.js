@@ -84,7 +84,7 @@ export const ProjectActivityPage = () => {
             element(Link, { to: `/projects/${projectId}`, className: "inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors" },
                 element(ArrowLeft, { className: "w-3.5 h-3.5" }),
                 element("span", null, "Back to Project Detail"))),
-        element(PageHeader, { title: "Project Activity & Audit Timeline", subtitle: `Cryptographic audit log trail and immutable activity feed for Project #${projectId}`, badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Project activity", subtitle: "Review the history of changes to this project.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element(Activity, { className: "w-3.5 h-3.5 text-blue-600" }),
                 totalElements,
                 " Events Recorded"), actions: element("div", { className: "flex items-center gap-2" },

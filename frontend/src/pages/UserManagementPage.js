@@ -160,7 +160,7 @@ export const UserManagementPage = () => {
     };
     const hasActiveFilters = searchQuery !== '' || roleFilter !== 'ALL' || statusFilter !== 'ALL';
     return (element(PageContainer, { className: "space-y-6" },
-        element(PageHeader, { title: "Platform User Management", subtitle: "Manage municipal infrastructure operators, assign authorized platform roles, and audit account statuses.", badge: element("div", { className: "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 shadow-xs" },
+        element(PageHeader, { title: "User management", subtitle: "Assign roles and review account access.", badge: element("div", { className: "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 shadow-xs" },
                 element(ShieldCheck, { className: "w-3.5 h-3.5 text-blue-600" }),
                 element("span", null, "Admin Authorization Enforced")), actions: element("div", { className: "flex items-center gap-2.5" },
                 element("button", { onClick: fetchUsers, className: "px-3.5 py-2 text-xs font-medium bg-white hover:bg-slate-50 border border-surface-border text-ink-primary rounded-lg transition-all shadow-xs flex items-center gap-1.5", title: "Reload user list from database" },

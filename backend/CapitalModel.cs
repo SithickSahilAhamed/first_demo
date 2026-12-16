@@ -110,6 +110,8 @@ public sealed partial class InfraDb
     void CapitalModel(ModelBuilder b)
     {
         RegisterModel(b);
+        OrderModel(b);
+        SiteModel(b);
         b.Entity<Corridor>().ToTable("corridors").HasIndex(x=>x.Code).IsUnique();
         Link<Corridor,Party>(b,"AuthorityId");Link<Corridor,Party>(b,"PartnerId");
         b.Entity<Programme>().ToTable("funding_programmes",t=>t.HasCheckConstraint("CK_capital","Approved>=0 AND Proposed>=0")).HasIndex(x=>x.ProjectId).IsUnique();

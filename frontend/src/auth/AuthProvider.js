@@ -1,12 +1,32 @@
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
+import {homeFor} from './projectDuties';
 import { authService } from '../services/authService';
-import { setInMemoryToken } from '../services/api';
+import { backendClient,setInMemoryToken } from '../services/api';
 import {routeNavigate} from '../navigation';
 export function buildAuth(){
     const goToLogin=routeNavigate();
     const [user, setUser] = localSignal(null);
     const [permissions, setPermissions] = localSignal([]);
     const [isLoading, setIsLoading] = localSignal(true);
+    const [access,setAccess]=localSignal(null);
+    const [version,reload]=localSignal(0);
+    const [selection,select]=localSignal(null);
+    const allowed=!!user&&permissions.length>0&&!permissions.includes('SITE_WORKSPACE')&&
+        !(permissions.length===1&&permissions[0]==='VIEW_AUDIT_TRAIL');
+    const current=allowed&&access?.owner===user&&access?.permissions===permissions?access:null;
+    const grants=current?.grants||[];
+    const activeGrant=grants.find(g=>selection?.owner===user&&g.grantId===selection.id)||grants[0];
+    observe(()=>{
+        if(!allowed){setAccess(null);select(null);return}
+        let live=true;
+        const refresh=()=>reload(n=>n+1);
+        backendClient.get('/v1/packages/access',{timeout:10000}).then(({data})=>{
+            if(!Array.isArray(data.data))throw Error();
+            if(live)setAccess({owner:user,permissions,grants:data.data});
+        }).catch(()=>{if(live)setAccess({owner:user,permissions,error:true,grants:[]})});
+        window.addEventListener('focus',refresh);
+        return ()=>{live=false;window.removeEventListener('focus',refresh)};
+    },[user,permissions,version,allowed]);
     const restoreSession = stable(async () => {
         try {
             const authData = await authService.refresh();
@@ -64,7 +84,7 @@ export function buildAuth(){
             setPermissions([]);
             setInMemoryToken(null);
             setIsLoading(false);
-            window.location.replace("/login");
+            await goToLogin("/login", {replace:true});
         }
     };
     const updateUser=stable((row)=>setUser(row),[]);
@@ -78,6 +98,8 @@ export function buildAuth(){
     return {
         user,
         permissions,
+        home:homeFor(user?.role,permissions),grants,activeGrant,selectGrant:id=>select({owner:user,id}),
+        accessLoading:allowed&&!current, accessError:current?.error,refreshAccess:()=>reload(n=>n+1),
         isAuthenticated: !!user,
         isLoading,
         login,

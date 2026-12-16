@@ -1,3 +1,4 @@
+import {uiText} from './i18n/language';
 import {signal,untracked} from '@angular/core';
 
 // Render the converted element expressions through Angular's renderer. Component
@@ -77,7 +78,7 @@ function attributes(r,n,props){
   }else if(key==='dangerouslySetInnerHTML'){
    r.setProperty(el,'innerHTML',val?.__html||'');
   }else if(['value','checked','selected','muted','defaultValue','defaultChecked'].includes(key)){
-   if(val!=null&&el[key]!==val)r.setProperty(el,key,val);
+   if(val!=null&&(el[key]!==val||(key==='value'&&el.tagName==='OPTION'&&!el.hasAttribute('value'))))r.setProperty(el,key,val);
   }else{
    const attr=({className:'class',htmlFor:'for',tabIndex:'tabindex',autoFocus:'autofocus'})[key]||(
      n.svg&&!['viewBox','preserveAspectRatio','gradientUnits','gradientTransform','patternUnits','markerHeight','markerWidth','refX','refY','pathLength'].includes(key)?key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase()):key);
@@ -126,13 +127,22 @@ export class AngularTree{
    const fresh=!n.el;
    n.svg=svg||type==='svg';
    if(type==='#text'){
-    if(fresh)n.el=r.createText(String(v));
-    else if(n.value!==v)r.setValue(n.el,String(v));
-    n.value=v;
+    const raw=String(v);
+    const text=parent.verbatim?raw:uiText(raw);
+    if(fresh)n.el=r.createText(text);
+    else if(n.value!==text)r.setValue(n.el,text);
+    n.value=text;
    }else{
     if(fresh)n.el=r.createElement(type,n.svg?'svg':undefined);
+    n.verbatim=parent.verbatim||v.props.translate==='no'||['textarea','pre','code','script','style'].includes(type);
     if(v.props.children!=null||n.children)this.children(n,n.el,v.props.children,key,n.svg&&type!=='foreignObject');
-    attributes(r,n,v.props);
+    let props=v.props;
+    for(const key of ['aria-label','title','placeholder','alt']){
+     if(typeof props[key]==='string')props={...props,[key]:uiText(props[key])};
+    }
+    // A translated option must still submit the original machine value.
+    if(type==='option'&&props.value==null&&typeof props.children==='string')props={...props,value:props.children};
+    attributes(r,n,props);
     if(fresh&&v.props.autoFocus)queueMicrotask(()=>n.el.focus());
    }
    list.push(n.el);

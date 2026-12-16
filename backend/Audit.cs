@@ -26,12 +26,13 @@ public sealed class AuditService(InfraDb db,IHttpContextAccessor http)
 
     public static string Hash(AuditEventsRow a) => IdentityService.Hash(string.Join("|", string.IsNullOrWhiteSpace(a.PreviousHash) ? Genesis : a.PreviousHash, a.EventCode, a.EventType, a.EntityType, a.EntityId, a.ActorId ?? "SYSTEM", a.Outcome ?? "SUCCESS", a.CreatedAt?.ToUnixTimeMilliseconds() ?? 0, a.EventPayload));
     static bool Equal(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-    public async Task Record(UsersRow actor, AuditEventsRow e, bool rich = true)
+    public async Task Record(UsersRow? actor, AuditEventsRow e, bool rich = true)
     {
         await using var tx = db.Database.CurrentTransaction==null ? await db.Database.BeginTransactionAsync() : null;
         var context=http.HttpContext;
         var grant=context?.Items["mandate"] as AccessGrant;
-        if(grant==null && db.Scoped){
+        if(actor==null&&(context!=null||db.Scoped))throw new InvalidOperationException();
+        if(grant==null && db.Scoped&&actor!=null){
             var candidates=await ScopePolicy.Live(db,DateTimeOffset.UtcNow)
                 .Where(g=>g.UserId==actor.Id && db.ProjectKeys.Contains(g.ProjectId!) && (e.ProjectId==null || g.ProjectId==e.ProjectId))
                 .Take(2).ToListAsync();
@@ -52,8 +53,8 @@ public sealed class AuditService(InfraDb db,IHttpContextAccessor http)
             reason=IdentityService.Hash(e.Reason??e.Summary),digest=context?.Items["binding"] as string});
         var head = await db.AuditChainHeads.FromSqlRaw("SELECT * FROM audit_chain_heads WITH (UPDLOCK,HOLDLOCK) WHERE chain_scope='GLOBAL'").SingleAsync();
         e.Id = Guid.NewGuid().ToString();
-        e.ActorId = actor.Id;
-        if (rich)
+        e.ActorId = actor?.Id;
+        if (rich&&actor!=null)
         {
             e.ActorRole = actor.Role;
             e.ActorName = actor.FullName;

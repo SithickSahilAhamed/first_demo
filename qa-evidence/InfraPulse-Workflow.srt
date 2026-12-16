@@ -1,0 +1,112 @@
+1
+00:00:00,000 --> 00:00:03,417
+How does a trenching job go from a work order to handover?
+
+2
+00:00:03,458 --> 00:00:07,375
+Follow one Chennai fibre assignment in the InfraPulse test environment.
+
+3
+00:00:07,417 --> 00:00:11,792
+The project starts with ₹9,50,000 in approved funding.
+
+4
+00:00:11,833 --> 00:00:16,167
+The manager sets aside ₹3,00,000 for the earthworks package.
+
+5
+00:00:16,208 --> 00:00:19,292
+After the tender award, the agreement is approved.
+
+6
+00:00:19,333 --> 00:00:24,250
+The contractor accepts a 120 m order at ₹2,000 per metre.
+
+7
+00:00:24,292 --> 00:00:27,167
+Road and utility authorities approve the boundary.
+
+8
+00:00:27,208 --> 00:00:32,625
+The contractor accepts the shift. Work starts at 9:02 after the hold clears.
+
+9
+00:00:32,667 --> 00:00:37,833
+The contractor reports 42 m. The supervisor asks for a recheck.
+
+10
+00:00:37,875 --> 00:00:42,208
+The corrected report confirms 40 m out of the planned 120.
+
+11
+00:00:42,250 --> 00:00:46,292
+The contractor submits four views, including the open trench.
+
+12
+00:00:46,333 --> 00:00:51,000
+These are synthetic test images. A replacement photo comes later.
+
+13
+00:00:51,042 --> 00:00:54,625
+We reran all five files through the photo analysis service.
+
+14
+00:00:54,667 --> 00:00:59,708
+All five passed image quality checks. None proved that the work was complete.
+
+15
+00:00:59,750 --> 00:01:03,542
+Here’s how detection works on a separate AI-generated illustration.
+
+16
+00:01:03,583 --> 00:01:08,333
+The model detects two people. This picture was never submitted as evidence.
+
+17
+00:01:08,375 --> 00:01:11,000
+The reviewer checks the evidence independently.
+
+18
+00:01:11,042 --> 00:01:17,917
+The engineer records 94% density. The minimum is 95%, so the test fails.
+
+19
+00:01:17,958 --> 00:01:21,292
+After an appeal, the reviewer requires a retest.
+
+20
+00:01:21,333 --> 00:01:26,958
+The contractor supplies a new after photo. The retest passes at 97%.
+
+21
+00:01:27,000 --> 00:01:30,667
+The field engineer signs the inspection and measures 40 m.
+
+22
+00:01:30,708 --> 00:01:35,792
+The supervisor checks the measurement. The contract officer issues the certificate.
+
+23
+00:01:35,833 --> 00:01:39,875
+Only the measured 40 m are billed, for ₹80,000.
+
+24
+00:01:39,917 --> 00:01:45,000
+After 5% retention, the certified amount is ₹76,000.
+
+25
+00:01:45,042 --> 00:01:49,417
+Finance prepares the payment. A separate officer authorises it.
+
+26
+00:01:49,458 --> 00:01:54,917
+The simulation records ₹76,000 settled. No real money moves.
+
+27
+00:01:54,958 --> 00:01:58,083
+The manager records the handover to the street division.
+
+28
+00:01:58,125 --> 00:02:02,875
+The project remains active, with a public complaint still open.
+

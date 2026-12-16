@@ -236,6 +236,9 @@ public class HumanReviewController(InfraDb context, AuditService recorder) : Rev
     {
         if (Role is "VENDOR" or "FINANCE_OFFICER")
             throw new ApiFailure($"User role {Role} is not authorized to record inspection decisions", 403);
+        // This legacy decision also released the assignment. It cannot establish a field release.
+        if (x.DecisionType == "APPROVED")
+            throw new ApiFailure("Engineer must confirm pre-cover evidence and witness decisions. Officer spatial release and permits required.",422);
         var r = await Review(reviewId);
         var q = await FindAssessment(r.AssessmentId);
         var a = (await db.WorkAssignments.FindAsync(r.AssignmentId))!;

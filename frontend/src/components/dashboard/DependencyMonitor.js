@@ -10,8 +10,8 @@ export const DependencyMonitor = ({ blockedAssignments, readyAssignments, totalB
             element("div", null,
                 element("h3", { className: "font-bold text-sm text-ink-primary flex items-center gap-2" },
                     element(ShieldAlert, { className: "w-4 h-4 text-rose-600" }),
-                    "Dependency & Work Readiness Monitor"),
-                element("p", { className: "text-xs text-ink-secondary" }, "Stage 06 Engine: Real-time prerequisite validation and structural clearance tracking")),
+                    "Work readiness"),
+                element("p", { className: "text-xs text-ink-secondary" }, "Check which tasks can start.")),
             element("div", { className: "flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs" },
                 element("button", { type: "button", onClick: () => setActiveTab('BLOCKED'), className: `flex items-center gap-1.5 px-3 py-1 rounded-md font-semibold transition-all ${activeTab === 'BLOCKED'
                         ? 'bg-rose-600 text-white shadow-sm'
@@ -31,7 +31,7 @@ export const DependencyMonitor = ({ blockedAssignments, readyAssignments, totalB
                         ")")))),
         activeTab === 'BLOCKED' && (element("div", { className: "space-y-3" }, blockedAssignments.length === 0 ? (element("div", { className: "text-center py-8 text-xs text-ink-muted bg-slate-50 rounded-lg border border-dashed border-slate-200" },
             element(CheckCircle2, { className: "w-6 h-6 text-emerald-500 mx-auto mb-1.5" }),
-            element("p", { className: "font-semibold text-ink-primary" }, "Zero Blocked Assignments"),
+            element("p", { className: "font-semibold text-ink-primary" }, "No blocked assignments"),
             element("p", { className: "text-[11px] mt-0.5" }, "All work packages have their prerequisites satisfied and cleared."))) : (element("div", { className: "overflow-x-auto" },
             element("table", { className: "w-full text-left border-collapse text-xs" },
                 element("thead", null,

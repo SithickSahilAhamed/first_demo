@@ -1,0 +1,19 @@
+scope,activity,party,version,local_instant,time_zone,expected,observed,reason,tasks
+West FULL,TRENCHING,Prime a,1,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,unverified ROAD+UTILITY,0
+West FULL,TRENCHING,Prime a,1,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,missing second type UTILITY,0
+West FULL,TRENCHING,Prime a,1,2026-12-17T09:00,Asia/Kolkata,ALLOW,ALLOW,initial coverage ,0
+West A2,TRENCHING,Prime a,2,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,A1 renewal ROAD,0
+West FULL,TRENCHING,Prime a,2,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,partial coverage ROAD,0
+West A1,TRENCHING,Prime b,2,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,scope mismatch 422,0
+West A1,PAVING,Prime a,2,2026-12-17T09:00,Asia/Kolkata,DENY,DENY,scope mismatch 422,0
+West A1,TRENCHING,Prime a,2,2026-12-18T08:59,Asia/Kolkata,DENY,DENY,local hours ROAD+UTILITY,0
+West A1,TRENCHING,Prime a,2,2026-12-18T09:00,Asia/Kolkata,ALLOW,ALLOW,local hours ,0
+West A1,TRENCHING,Prime a,2,2026-12-18T11:59,Asia/Kolkata,ALLOW,ALLOW,local hours ,0
+West A1,TRENCHING,Prime a,2,2026-12-18T12:00,Asia/Kolkata,DENY,DENY,local hours ROAD+UTILITY,0
+West A1,TRENCHING,Prime a,2,2026-12-21T09:00,Asia/Kolkata,DENY,DENY,expired validity ROAD+UTILITY,0
+East,TRENCHING,Prime b,1,2026-12-21T21:00,Asia/Kolkata,DENY,DENY,overnight ROAD,0
+East,TRENCHING,Prime b,1,2026-12-21T22:00,Asia/Kolkata,ALLOW,ALLOW,overnight ,0
+East,TRENCHING,Prime b,1,2026-12-22T01:00,Asia/Kolkata,ALLOW,ALLOW,overnight ,0
+East,TRENCHING,Prime b,1,2026-12-22T02:00,Asia/Kolkata,DENY,DENY,overnight ROAD,0
+Street,TRENCHING,Prime a,1,2026-12-24T09:01,Asia/Kolkata,DENY,DENY,withdrawn ROAD,1
+Street,TRENCHING,Prime a,1,2026-12-26T00:00,Asia/Kolkata,DENY,DENY,validity exclusive midnight ROAD,1

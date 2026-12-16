@@ -1,6 +1,6 @@
 import {createHash,createHmac,randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
-const origin=process.env.S02_MOBILE_PORT==='8182'?'http://127.0.0.1:8182':'http://127.0.0.1:8181';
+const origin=process.env.FIELD_API==='8196'?'http://127.0.0.1:8196':process.env.S02_MOBILE_PORT==='8182'?'http://127.0.0.1:8182':'http://127.0.0.1:8181';
 export const hash=data=>createHash('sha256').update(data).digest('hex');
 export const credentials=name=>({email:name.toLowerCase()+'@example.invalid',password:process.env['S01_'+name]});
 export async function request(session,path,body,status=200,headers={},method=body?'POST':'GET'){

@@ -1,3 +1,5 @@
+import {LanguagePicker} from '../i18n/LanguagePicker';
+import {language} from '../i18n/language';
 import {crew} from './crew';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
@@ -37,7 +39,7 @@ const SAMPLE_PRESETS = [
 ];
 export const EvidencePage = () => {
     const {user,hasPermission}=authState();
-    const [lang,language]=localSignal('en');
+    const lang=language();
     const copy=crew[lang];
     const [evidenceList,setEvidenceList]=localSignal([]);
     const [assignments,setAssignments]=localSignal([]);
@@ -246,7 +248,7 @@ export const EvidencePage = () => {
         }
     };
     return (element(PageContainer, null,error && element('p',{role:'alert'},error),
-        element(PageHeader, { title: "Photographic Evidence Vault", subtitle: "Geotagged civil infrastructure field photography with real-time GPS geofencing, perceptual duplicate detection, and computer vision quality inspection.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Evidence center", subtitle: "Review site photos, locations and quality checks.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element("span", { className: "w-2 h-2 rounded-full bg-blue-500 animate-pulse" }),
                 isFiltered ? `Showing ${filteredEvidence.length} of ${evidenceList.length} Photos` : `${evidenceList.length} Media Files`), actions: hasPermission("SUBMIT_EVIDENCE") && element("button", { onClick: () => {
                     setSensorOrientation(null);setIsCaptureModalOpen(true);
@@ -543,8 +545,7 @@ export const EvidencePage = () => {
                     element(UploadCloud, { className: "w-4 h-4 text-blue-400" }),
                     element("span", null, copy.submit))))) },
             element("div", { className: "space-y-4 text-xs pr-1" },
-                element("label",null,"Instructions ",element("select",{value:lang,onChange:e=>language(e.target.value)},
-                    element("option",{value:"en"},"English"),element("option",{value:"ta"},"தமிழ்"))),
+                element(LanguagePicker,{}),
                 element("p",{lang},copy.guide),
                 element("div", { className: "p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2" },
                     element("div", { className: "flex items-center justify-between" },

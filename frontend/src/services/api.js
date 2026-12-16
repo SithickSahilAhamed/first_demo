@@ -7,7 +7,7 @@ export const setInMemoryToken=token=>{accessToken=token};
 function api(base,auth){
  async function send(method,url,data,options={},retry=false){
   const headers={...options.headers},params={};
-  const privileged=auth && method!=='GET' && url!=='/v1/parties/accept' && (/^\/v1\/(packages|notices|extents)\//.test(url) || url.startsWith('/v1/parties/') || url.startsWith('/v1/assurance/') || url==='/users' || url.startsWith('/users/') ||
+  const privileged=auth && !url.startsWith('/v1/site/commands/') && method!=='GET' && url!=='/v1/parties/accept' && (/^\/v1\/(packages|notices|extents|terms|orders|reservations|permits|execution|delivery)\//.test(url) || url==='/v1/work-assignments/from-reservation' || url.startsWith('/v1/parties/') || url.startsWith('/v1/assurance/') || url==='/users' || url.startsWith('/users/') ||
     url==='/v1/delegations' || url==='/v1/delegations/revoke' || url.includes('/finance/') ||
     url.includes('/payments/') || /\/(review|decisions|verify|approval|approve|reject|activate|authorize|assign|status|release|suspend|reactivate|manager|sign|publish|confirm|accept|complete|verify-invoice|simulate-settlement)(\?|$)/.test(url));
   if(privileged)Object.assign(headers,await proofHeaders(send,method,url,data,options));

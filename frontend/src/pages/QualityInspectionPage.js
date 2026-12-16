@@ -1,3 +1,4 @@
+import {DutyActions} from '../components/layout/DutyActions';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { CheckCircle2, AlertTriangle, XCircle, Check, X, Sparkles, Search, Layers, Camera, Activity, ShieldCheck, RefreshCw } from "../icons";
@@ -123,13 +124,14 @@ export const QualityInspectionPage = () => {
     const compliantChecks = checklistState.filter(c => c.passed).length;
     const complianceScore = Math.round((compliantChecks / totalChecks) * 100);
     return (element(PageContainer, null,error && element("p",{role:'alert'},error),
-        element(PageHeader, { title: "AI Visual Quality Assurance & Inspection Queue", subtitle: "Computer vision quality verification of field evidence with human-in-the-loop audit oversight.", badge: element("div", { className: "flex items-center gap-2" },
+        element(PageHeader, { title: "Quality inspection", subtitle: "Check flagged photos and record your inspection decision.", badge: element("div", { className: "flex items-center gap-2" },
                 element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-amber-50 text-amber-700 rounded-full border border-amber-200" },
                     flaggedCount,
                     " Flagged for Review"),
                 element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200" },
                     passedCount,
                     " Compliant")) }),
+        element(DutyActions,{}),
         element("div", { className: "mb-6 p-3.5 bg-gradient-to-r from-navy-950 via-slate-900 to-navy-900 border border-blue-500/30 rounded-xl text-xs text-slate-200 shadow-md" },
             element("div", { className: "flex flex-wrap items-center justify-between gap-3" },
                 element("div", { className: "flex items-center gap-3" },

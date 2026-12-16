@@ -1,3 +1,4 @@
+import {SiteSummary} from './SiteAccess';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { GitFork, Plus, CheckCircle2, ShieldAlert, ArrowRight, Filter, RefreshCw, Sliders } from "../icons";
@@ -132,7 +133,7 @@ export const WorkDependenciesPage = () => {
     const activeCount = rules.filter(r => r.isActive).length;
     const globalCount = rules.filter(r => !r.projectId).length;
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Infrastructure Work Dependency & Precedence Engine", subtitle: "Manage configurable activity prerequisites and release requirements. Enforced at the backend database transaction level to prevent out-of-order execution.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Work dependencies", subtitle: "Check which tasks must finish before the next assignment can start.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200 flex items-center gap-1.5" },
                 element(GitFork, { className: "w-3.5 h-3.5 text-indigo-600" }),
                 "Stage 06 Engine"), actions: isAdmin && (element("button", { onClick: () => {
                     setCreateError(null);
@@ -140,6 +141,7 @@ export const WorkDependenciesPage = () => {
                 }, className: "px-4 py-2 bg-[#2563EB] text-white shadow-[0_2px_8px_rgba(37,99,235,0.22)] rounded-lg text-xs font-semibold hover:bg-[#1D4ED8] transition-all flex items-center gap-2 shadow-sm" },
                 element(Plus, { className: "w-4 h-4 text-blue-400" }),
                 element("span", null, "New Dependency Rule"))) }),
+        element(SiteSummary, {}),
         successToast && (element("div", { className: "mb-6 p-4 bg-emerald-50 border border-emerald-300 rounded-xl shadow-sm text-emerald-900 flex items-start justify-between gap-3 animate-in fade-in" },
             element("div", { className: "flex items-center gap-3" },
                 element(CheckCircle2, { className: "w-5 h-5 text-emerald-600 shrink-0" }),

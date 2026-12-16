@@ -1,3 +1,5 @@
+import {RegisterLink} from '../components/layout/DutyActions';
+import {DutyActions} from '../components/layout/DutyActions';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { Landmark, CheckCircle2, Clock, Lock, Info } from "../icons";
@@ -64,10 +66,12 @@ export const MilestonesPage = () => {
         return matchesSearch && matchesStatus;
     });
     return (element(PageContainer, null,
-        element('nav',{className:'flex flex-wrap gap-4 text-sm font-semibold underline mb-3'},
-                element('a',{href:'/operations/packages'},'Funding and packages'),
-                element('a',{href:'/operations/notices'},'Tender register')),
-            element(PageHeader, { title: "Milestone & Payment Authorization Gate", subtitle: "Financial disbursement engine linked directly to AI visual inspection and municipal engineer sign-off.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200" }, "Payment Simulation") }),
+        element(PageHeader, { title: "Milestones & payments", subtitle: "Review sign-offs and simulated payments. No funds move.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200" }, "Payment Simulation") }),
+        element('nav',{className:'ip-actions mb-4'},
+                element(RegisterLink,{id:'terms',label:'Agreement review'}),element(RegisterLink,{id:'orders',label:'Reviewed work orders'}),
+                element(RegisterLink,{id:'packages',label:'Funding and packages'}),
+                element(RegisterLink,{id:'notices',label:'Tender register'})),
+        element(DutyActions,{}),
         element("div", { className: "mb-6 p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3 text-xs text-ink-secondary" },
             element(Info, { className: "w-4 h-4 text-blue-600 shrink-0" }),
             element("div", null,

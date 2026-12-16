@@ -43,8 +43,36 @@ public abstract class ControlledController(InfraDb context,AuditService writer):
         Db.Receipts.Add(log);
         DecisionGuard.Record(HttpContext,G,kind,log.Reason);
         await writer.Record((await Db.Users.FindAsync(Actor))!,new(){EventType=kind,EntityType=row.GetType().Name,EntityId=row.Id,
-            ProjectId=Project,VendorId=Db.VendorKey,Summary=kind,EventCategory="SYSTEM",Reason=log.Reason,
+            ProjectId=Project,VendorId=Db.VendorKey,Summary=kind,EventCategory="SYSTEM",Outcome=(HttpContext.Items.ContainsKey("processingFailure")||HttpContext.Items.ContainsKey("executionDenied"))?"FAILURE":"SUCCESS",Reason=log.Reason,
             BeforeState=before.ToString(),AfterState=row.Revision.ToString(),SourceModule="ASSURANCE"});
         return Envelope.Ok(result);
+    }
+    protected async Task Validate(TenderRevision n,AwardRecord a,string project){
+        var p=await Db.Programmes.IgnoreQueryFilters().SingleOrDefaultAsync(p=>p.ProjectId==project&&p.Status=="ACTIVE");
+        var package=await Db.Packages.IgnoreQueryFilters().SingleOrDefaultAsync(k=>k.Id==n.PackageId&&k.ProjectId==project);
+        var now=DateTimeOffset.UtcNow;
+        if(p==null||package==null||n.PackageVersion!=package.Revision||n.Status!="PUBLISHED"||n.Outage||now>=n.Due||
+            n.Close>now||a.Decision<n.Close||a.Decision>now||a.PackageId!=package.Id||a.Scope!=package.Measure||a.Currency!=p.Currency||
+            a.IssuerId!=p.AuthorityId||Money(a.Amount)>package.Limit||await Db.Notices.AnyAsync(r=>r.Root==n.Root&&r.Revision>n.Revision))
+            throw Error("id","Check the current verified notice, closed bidding period, scope, issuer, currency, decision date and package.");
+        if(!await Db.ProjectVendors.AnyAsync(v=>v.ProjectId==project&&v.VendorId==a.VendorId&&v.AssociationStatus=="ACTIVE")||
+           !await Db.Vendors.AnyAsync(v=>v.Id==a.VendorId&&v.Status=="ACTIVE"))throw Error("vendorId","Check contractor association.");
+        foreach(var pin in await Db.TenderPins.Where(t=>t.TenderId==n.Id).Select(t=>t.Pin).ToListAsync())
+            await PartyEligibility.Allocation(Db,project,a.VendorId,pin,n.Category);
+        var live=ScopePolicy.Live(Db,now).Where(g=>g.ProjectId==project&&g.PartyId==p.AuthorityId&&!g.AuditOnly);
+        if(p.ManagerId!=a.SignerId||!await live.AnyAsync(g=>g.Id==a.GrantId&&g.Revision==a.GrantVersion&&g.Duty=="MANAGER"&&g.UserId==a.SignerId)||
+          a.OfficerId!=null&&!await live.AnyAsync(g=>g.Id==a.ApprovalId&&g.Revision==a.ApprovalVersion&&g.Duty=="TENDER"&&g.UserId==a.OfficerId))
+            throw Error("grant","Signature authority no longer current.",403);
+    }
+    protected async Task<AwardRecord> Award(string id){
+        var a=await Db.Awards.SingleOrDefaultAsync(a=>a.Id==id&&a.Status=="CONFIRMED"&&a.OfficerId!=null&&
+            (Db.VendorKey==null?a.IssuerId==G.PartyId:a.VendorId==Db.VendorKey)&&Db.Notices.Any(n=>n.Id==a.TenderId&&n.ProjectId==Project))
+            ??throw Error("awardId","Select a current independently confirmed award.",422);
+        await Validate(await Db.Notices.SingleAsync(n=>n.Id==a.TenderId),a,Project);
+        return a;
+    }
+    protected async Task CheckSigner(string? grant,int version,string duty,string? actor){
+        if(!await ScopePolicy.Live(Db,DateTimeOffset.UtcNow).AnyAsync(g=>g.Id==grant&&g.Revision==version&&g.Duty==duty&&g.UserId==actor&&g.ProjectId==Project&&!g.AuditOnly))
+            throw Error("grant","Earlier signing authority is no longer current. Request renewed review.",403);
     }
 }

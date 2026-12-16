@@ -1,6 +1,6 @@
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
-import { Outlet } from '../navigation';
+import { Outlet,routeLocation } from '../navigation';
 import { AppSidebar } from '../components/layout/AppSidebar';
 import { TopNavbar } from '../components/layout/TopNavbar';
 import { MobileBottomNav } from '../components/layout/MobileBottomNav';
@@ -23,11 +23,17 @@ export const DashboardLayout = () => {
         window.addEventListener('keydown',key);
         return ()=>{window.removeEventListener('keydown',key);button?.focus();};
     },[mobileOpen]);
-    return (element("div", { className: "min-h-screen bg-[#F4F6FA] text-[#202B36] flex flex-col antialiased selection:bg-[#2563EB] selection:text-white" },
-        element(TopNavbar, { collapsed: collapsed, onOpenMobile: () => setMobileOpen(true) }),
-        element("div", { className: "flex-1 flex items-start gap-5 w-full px-3 sm:px-5 lg:px-6 pt-4 pb-20 lg:pb-8" },
-            element(AppSidebar, { collapsed: collapsed, onToggleCollapse: () => setCollapsed(!collapsed), mobileOpen: mobileOpen, onCloseMobile: () => setMobileOpen(false) }),
-            element("main", { id:"workspace",className: "flex-1 min-w-0" },
-                element(Outlet, null))),
-        element(MobileBottomNav, null)));
+    const {pathname}=routeLocation();
+    observe(()=>{
+        setMobileOpen(false);
+        window.scrollTo(0,0);
+        document.title=(document.querySelector('#workspace h1')?.textContent||'Workspace')+' · InfraPulse';
+    },[pathname]);
+    return element('div',{className:'ip-shell'},
+        element('a',{href:'#workspace',className:'ip-skip'},'Skip to content'),
+        element(AppSidebar,{collapsed,onToggleCollapse:()=>setCollapsed(!collapsed),mobileOpen,onCloseMobile:()=>setMobileOpen(false)}),
+        element('div',{className:'ip-stage',inert:mobileOpen},
+            element(TopNavbar,{onOpenMobile:()=>setMobileOpen(true)}),
+            element('main',{id:'workspace',tabIndex:-1},element(Outlet,null)),
+            element(MobileBottomNav,null)));
 };

@@ -1,3 +1,5 @@
+import {RegisterLink} from '../components/layout/DutyActions';
+import {SiteSummary} from './SiteAccess';
 import {element,Fragment,localSignal,derive,observe,stable,reference,authState,themeState} from "../view";
 
 import { routeNavigate } from '../navigation';
@@ -76,6 +78,7 @@ export const WorkAllocationPage = () => {
     const [formPriority, setFormPriority] = localSignal('HIGH');
     const [formInstructions, setFormInstructions] = localSignal('');
     // Stage 6 Live Dependency & Conflict Validation State
+    const pendingAllocation=reference(null);
     const [validationResult, setValidationResult] = localSignal(null);
     const [validating, setValidating] = localSignal(false);
     // Allocation UI State
@@ -93,10 +96,12 @@ export const WorkAllocationPage = () => {
     const [totalElements, setTotalElements] = localSignal(0);
     // Table Filters
     const [search, setSearch] = localSignal('');
-    const [statusFilter, setStatusFilter] = localSignal('ALL');
+    const query=new URLSearchParams(location.search);
+    const [statusFilter, setStatusFilter] = localSignal(
+        ['DRAFT','ASSIGNED','ACCEPTED','IN_PROGRESS','SUBMITTED_FOR_REVIEW','COMPLETED','REJECTED','CANCELLED'].includes(query.get('status'))?query.get('status'):'ALL');
     const [workTypeFilter, setWorkTypeFilter] = localSignal('ALL');
     const [priorityFilter, setPriorityFilter] = localSignal('ALL');
-    const [projectFilter, setProjectFilter] = localSignal('ALL');
+    const [projectFilter, setProjectFilter] = localSignal(query.get('projectId')||'ALL');
     // Cancellation Modal State
     const [cancelModalAssignment, setCancelModalAssignment] = localSignal(null);
     const [cancelReason, setCancelReason] = localSignal('');
@@ -332,19 +337,22 @@ export const WorkAllocationPage = () => {
             const generatedTitle = formTitle.trim() || `${WORK_TYPE_OPTIONS.find(w => w.code === formWorkType)?.label || formWorkType} — ${zoneObj?.zoneName || 'Work Zone'}`;
             const vendorObj = activeVendors.find(v => v.vendorId === formVendorId) || activeVendors[0];
             const projectObj = projects.find(p => p.id === formProjectId) || selectedProjectDetail;
-        const createdItem=await workAssignmentService.createAssignment({
-                    projectId: formProjectId,
-                    workZoneId: formZoneId,
-                    vendorId: formVendorId,
-                    workType: formWorkType,
-                    title: generatedTitle,
-                    description: formDescription.trim() || undefined,
-                    plannedStartDate: formStartDate,
-                    targetEndDate: formEndDate,
-                    priority: formPriority,
-                    instructions: formInstructions.trim() || undefined,
-                });
-        await fetchAssignments();
+            const choices=validationResult?.reservations||[];
+            if(choices.length!==1)throw Error('Choose the exact reservation and signed line in Dispatch and daily progress.');
+            const b=choices[0];
+            const grants=(await api.get('/v1/packages/access')).data.data;
+            const grant=grants.find(g=>g.projectId===formProjectId&&g.duty==='MANAGER');
+            if(!grant)throw Error('Responsible manager delegation required.');
+            const body={bookingId:b.bookingId,orderId:b.orderId,zoneId:formZoneId,lineId:b.lineId,vendorId:formVendorId,priority:formPriority,
+                reason:formInstructions.trim()||generatedTitle,title:generatedTitle,description:formDescription.trim()};
+            const signature=JSON.stringify([grant.grantId,b.revision,body]);
+            if(pendingAllocation.current?.signature!==signature)pendingAllocation.current={signature,id:crypto.randomUUID()};
+            const result=await api.post('/v1/work-assignments/from-reservation',body,
+                {grantId:grant.grantId,operationId:pendingAllocation.current.id,revision:b.revision});
+            pendingAllocation.current=null;
+            const createdItem={...result.data.data,vendorName:vendorObj?.companyName||formVendorId};
+            setValidationResult(null);
+            await fetchAssignments();
             // 3. Increment active tasks count on the matched work zone
             setMatchingZones(prev => prev.map(z => z.id === formZoneId ? { ...z, activeAssignmentsCount: (z.activeAssignmentsCount || 0) + 1 } : z));
             setShowConfirmModal(false);
@@ -410,12 +418,14 @@ export const WorkAllocationPage = () => {
     const selectedZone = matchingZones.find(z => z.id === formZoneId);
     const selectedVendor = activeVendors.find(v => v.vendorId === formVendorId);
     return (element(PageContainer, null,
-        element('nav',{className:'flex flex-wrap gap-4 text-sm font-semibold underline mb-3'},
-                element('a',{href:'/operations/extents'},'Boundary review'),
-                element('a',{href:'/operations/notices'},'Tender register')),
-            element(PageHeader, { title: "PIN-Code-Based Work Allocation & Assignment Management", subtitle: "Centralized infrastructure package assignment engine with real database persistence, PIN-zone mapping, and vendor qualification validation.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Work allocation", subtitle: "Match work to a qualified contractor by PIN code and work zone.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element("span", { className: "w-2 h-2 rounded-full bg-blue-500 animate-pulse" }),
                 "Stage 05 Live Engine") }),
+        element('nav',{className:'ip-actions mb-4'},
+                element(RegisterLink,{id:'orders',label:'Reviewed work orders'}),
+                element(RegisterLink,{id:'extents',label:'Boundary review'}),
+                element(RegisterLink,{id:'notices',label:'Tender register'})),
+            element(SiteSummary, {}),
         successToast && (element("div", { className: "mb-6 p-4 bg-emerald-50 border border-emerald-300 rounded-xl shadow-sm text-emerald-900 flex items-start justify-between gap-3 animate-in fade-in" },
             element("div", { className: "flex items-center gap-3" },
                 element(CheckCircle2, { className: "w-5 h-5 text-emerald-600 shrink-0" }),
@@ -687,8 +697,9 @@ export const WorkAllocationPage = () => {
                             element("option", { value: "ALL" }, "All Projects"),
                             projects.map((p) => (element("option", { key: p.id, value: p.id }, p.projectName))))),
                     element("div", null,
-                        element("select", { value: statusFilter, onChange: (e) => { setStatusFilter(e.target.value); setPage(0); }, className: "w-full px-2.5 py-1.5 border border-surface-border rounded-lg bg-slate-50 outline-none" },
+                        element("select", { 'aria-label':'Filter by assignment status', value: statusFilter, onChange: (e) => { setStatusFilter(e.target.value); setPage(0); }, className: "w-full px-2.5 py-1.5 border border-surface-border rounded-lg bg-slate-50 outline-none" },
                             element("option", { value: "ALL" }, "All Statuses"),
+                            element("option", { value:"DRAFT" }, "Draft"),
                             element("option", { value: "ASSIGNED" }, "ASSIGNED"),
                             element("option", { value: "ACCEPTED" }, "ACCEPTED"),
                             element("option", { value: "IN_PROGRESS" }, "IN_PROGRESS"),

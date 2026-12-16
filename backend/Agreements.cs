@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,6 +62,8 @@ public class VendorAgreementController(InfraDb context, AuditService recorder) :
     public async Task<Envelope> Update(string agreementId, UpdateAgreementRequest x)
     {
         var a = await Agreement(agreementId);
+        if(await db.Terms.IgnoreQueryFilters().AnyAsync(t=>t.AgreementId==a.Id))
+            throw new ApiFailure("Create a linked source revision through agreement review.",409);
         if (a.Status is "TERMINATED" or "EXPIRED")
             throw new ApiFailure("Cannot modify an agreement with status: " + a.Status);
         var retention = x.RetentionPercentage ?? 0;

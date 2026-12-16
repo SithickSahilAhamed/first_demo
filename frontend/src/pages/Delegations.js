@@ -38,7 +38,7 @@ export function Delegations(){
         e.preventDefault();
         const data=Object.fromEntries(new FormData(e.target));
         for(const k of ['validFrom','validTo'])data[k]=new Date(data[k]).toISOString();
-        change('',{...data,alternateId:data.alternateId||null,partyId:office.partyId,projectId:office.projectId},office.revision);
+        change('',{...data,duty:data.duty||null,alternateId:data.alternateId||null,partyId:office.partyId,projectId:office.projectId},office.revision);
     }
     const button='px-3 py-2 bg-blue-700 text-white font-semibold rounded-lg';
     const field='w-full min-w-0 p-2 border rounded-lg bg-white';
@@ -56,6 +56,8 @@ export function Delegations(){
                 [['userId','Member ID'],['alternateId','Alternate ID (optional)'],['validFrom','Valid from (local)'],['validTo','Valid until (local)'],['approvalRef','Approval reference']].map(([name,label])=>
                     h('label',{key:name,className:'block'},label,h('input',{name,required:name!=='alternateId',type:name.startsWith('valid')?'datetime-local':'text',className:field}))),
                 h('label',null,'Action',h('select',{name:'action',className:field},['REVIEW','SUBMIT','FINANCE'].map(a=>h('option',{key:a,value:a},a)))),
+                h('label',null,'Review duty',h('select',{name:'duty',className:field},h('option',{value:''},'General'),
+                    ['AUTHOR','REVIEWER','ENGINEER','ISSUER','PLANNER','COORDINATOR','VERIFIER','LEAD','EMERGENCY'].map(d=>h('option',{key:d,value:d},d)))),
                 h('button',{className:button,type:'submit',disabled:busy},'Issue grant'))),
         rows.grants.map(g=>h('article',{key:g.id,className:'py-3 border-t space-y-1'},
             h('strong',null,[g.userId,g.action,g.status].join(' / ')),

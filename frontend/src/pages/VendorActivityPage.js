@@ -84,7 +84,7 @@ export const VendorActivityPage = () => {
             element(Link, { to: `/vendors/${vendorId}`, className: "inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors" },
                 element(ArrowLeft, { className: "w-3.5 h-3.5" }),
                 element("span", null, "Back to Vendor Detail"))),
-        element(PageHeader, { title: "Contractor Operational Audit Trail", subtitle: `Cryptographic activity log and historical ledger for Vendor #${vendorId}`, badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Contractor activity", subtitle: "Review changes and decisions for this contractor.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element(HardHat, { className: "w-3.5 h-3.5 text-blue-600" }),
                 totalElements,
                 " Events Recorded"), actions: element("div", { className: "flex items-center gap-2" },

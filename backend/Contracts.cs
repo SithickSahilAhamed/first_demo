@@ -29,7 +29,7 @@ public abstract class IntelligenceOps(InfraDb context, AuditService recorder) : 
     protected static string? Preview(WorkEvidenceRow? e) => e?.PreviewStorageKey ?? e?.StorageKey;
 }
 [Route("api/v1/intelligence")]
-public class ContractIntelligenceController(InfraDb context, AuditService recorder, IHttpClientFactory clients, ILogger<ContractIntelligenceController> logger) : IntelligenceOps(context, recorder)
+public class ContractIntelligenceController(InfraDb context, AuditService recorder, IHttpClientFactory clients) : IntelligenceOps(context, recorder)
 {
     async Task<ProjectContractsRow> Find(string id) => await db.ProjectContracts.FindAsync(id) ?? throw new ApiFailure("Contract not found: " + id, 404);
     async Task<ContractRequirementsRow> Requirement(string id) => await db.ContractRequirements.FindAsync(id) ?? throw new ApiFailure("Requirement not found: " + id, 404);
@@ -124,7 +124,7 @@ public class ContractIntelligenceController(InfraDb context, AuditService record
     public async Task<Envelope> Upload(string id, [FromForm] IFormFile? file, [FromForm] string? textSpecification)
     {
         var c = await Find(id);
-        textSpecification ??= Request.Query["textSpecification"].FirstOrDefault();
+        if(file?.Length>ParsedTerms.Limit)throw new ApiFailure("Maximum 512 KiB.",422);
         var name = "contract_specs.txt";
         byte[] data;
         if (file?.Length > 0)
@@ -140,37 +140,20 @@ public class ContractIntelligenceController(InfraDb context, AuditService record
             throw new ApiFailure("Either document file or text specification must be uploaded");
         var extension = Path.GetExtension(name).ToLowerInvariant();
         var d = new ContractDocumentsRow { Id = NewId(), ContractId = c.Id, FileName = name, FileType = extension switch { ".pdf" => "PDF", ".docx" or ".doc" => "DOCX", ".xlsx" or ".xls" => "XLSX", _ => "TXT" }, FileSizeBytes = data.LongLength, DocumentContent = data, StoragePath = $"sql/contracts/{c.Id}/{Path.GetFileName(name)}", Sha256Hash = Convert.ToHexStringLower(SHA256.HashData(data)), ExtractionStatus = "COMPLETED", Version = 1, UploadedAt = Now, UploadedBy = Actor };
-        List<CreateRequirementRequest> specs = [];
-        try
-        {
-            using var form = new MultipartFormDataContent();
-            form.Add(new ByteArrayContent(data), "file", name);
-            using var result = await clients.CreateClient("Vision").PostAsync("/api/v1/intelligence/extract-contract-requirements", form);
-            result.EnsureSuccessStatusCode();
-            using var json = JsonDocument.Parse(await result.Content.ReadAsStreamAsync());
-            var body = json.RootElement;
-            d.ExtractedTextPreview = body.TryGetProperty("extracted_text_preview", out var preview) ? preview.ToString() : "";
-            if (body.TryGetProperty("requirements", out var reqs))
-            foreach (var row in reqs.EnumerateArray())
-            {
-                string? Value(string key) => row.TryGetProperty(key, out var item) && item.ValueKind != JsonValueKind.Null ? item.ToString() : null;
-                bool? Flag(string key) => bool.TryParse(Value(key), out bool yes) ? yes : null;
-                string? category = Value("category")?.ToUpperInvariant();
-                string? method = Value("verification_method")?.ToUpperInvariant();
-                specs.Add(new(Value("work_package") ?? "General Civil", null, Value("title") ?? "Standard Contract Specification", Value("description") ?? "", category is "TOLERANCE" or "SAFETY_RULE" or "MATERIAL_QUALITY" or "DIMENSIONAL" or "ENVIRONMENTAL" ? category : "SPECIFICATION", Value("acceptance_criteria") ?? "", Value("measurement_unit"), Value("required_value"), Value("permitted_tolerance"), Flag("mandatory"), Flag("requires_human_inspection"), Flag("requires_physical_measurement"), method is "PHYSICAL_MEASUREMENT" or "LAB_REPORT_VERIFICATION" or "ON_SITE_AUDIT" ? method : "PHOTO_EVIDENCE"));
-            }
-        }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
-        {
-            logger.LogWarning(error, "Extraction unavailable for {ContractId}", id);
-            throw new ApiFailure("Contract extraction unavailable. Retry the upload.", 503);
-        }
-        d.ExtractedRequirementsCount = specs.Count;
+        if(data.Length>ParsedTerms.Limit)throw new ApiFailure("Use a file up to 512 KiB.",422);
+        if(await db.Terms.IgnoreQueryFilters().AnyAsync(t=>db.ContractDocuments.Any(doc=>doc.Id==t.DocumentId&&doc.ContractId==c.Id)))
+            throw new ApiFailure("Upload a successor through the signed source register.",409);
+        // Legacy drafts cannot activate or modify a controlled agreement.
+        var parsed=await ParsedTerms.Extract(clients,data,Path.GetFileName(name),1,HttpContext.TraceIdentifier);
+        await using var tx=await db.Database.BeginTransactionAsync();
+        d.ExtractionStatus=parsed.Status;d.ExtractedRequirementsCount=parsed.Requirements.Length;
         db.Add(d);
-        foreach (var x in specs)
-            await Draft(c, x);
-        await Save("CONTRACT_DOCUMENT_EXTRACTED", "CONTRACT_DOCUMENT", d.Id, $"Extracted {specs.Count} requirements from {name}", "AI document extraction");
-        return Envelope.Ok(await Contract(c), "Document analyzed and draft requirements extracted successfully");
+        foreach(var row in parsed.Requirements)
+            await Draft(c,new(row.Title,null,row.Title,row.Description,row.Category,row.Description,row.MeasurementUnit,
+                row.RequiredValue,row.PermittedTolerance,true,true,row.VerificationMethod=="PHYSICAL_MEASUREMENT",row.VerificationMethod));
+        await Save("CONTRACT_DOCUMENT_EXTRACTED","CONTRACT_DOCUMENT",d.Id,$"Proposed {parsed.Requirements.Length} requirements","Review required");
+        await tx.CommitAsync();
+        return Envelope.Ok(await Contract(c),parsed.Requirements.Length==0?ParsedTerms.Unmatched:"Drafts only. Publish through agreement review.");
     }
     [HttpPost("contracts/{id}/requirements"), Authorize("CONTRACT_MANAGE")]
     public async Task<IActionResult> CreateRequirement(string id, CreateRequirementRequest x)
@@ -198,6 +181,7 @@ public class ContractIntelligenceController(InfraDb context, AuditService record
     {
         bool accept = Request.Path.Value!.EndsWith("/approve", StringComparison.OrdinalIgnoreCase);
         var r = await Requirement(id);
+        if(accept)throw new ApiFailure("Use independent, source-linked agreement confirmation.",422);
         r.ApprovalStatus = accept ? "APPROVED" : "REJECTED";
         r.ApprovedBy = Actor;
         r.ApprovedAt = r.UpdatedAt = Now;
@@ -229,16 +213,8 @@ public class ContractIntelligenceController(InfraDb context, AuditService record
         return Envelope.Ok(await Evidence(e), "Physical measurement recorded and verified");
     }
     [HttpPost("requirements/evidence/{id}/waive"), Authorize("CONTRACT_MANAGE")]
-    public async Task<Envelope> Waive(string id, WaiverRequest x)
-    {
-        var e = await Mapping(id);
-        e.Status = "WAIVED_WITH_AUTHORIZATION";
-        e.WaiverReason = x.WaiverReason;
-        e.WaivedBy = Actor;
-        e.VerifiedAt = e.UpdatedAt = Now;
-        await Save("REQUIREMENT_WAIVED_WITH_AUTHORIZATION", "CONTRACT_REQUIREMENT_EVIDENCE", id, "Authorized waiver for requirement: " + (await Requirement(e.RequirementId)).RequirementCode, x.WaiverReason);
-        return Envelope.Ok(await Evidence(e), "Requirement waived with authorized rationale");
-    }
+    public Task<Envelope> Waive(string id, WaiverRequest x) =>
+        throw new ApiFailure("Source-backed amendment and independent review required. Waiver unavailable.",422);
     [HttpGet("projects/{projectId}/compliance"), HttpGet("contracts/summary"), Authorize("CONTRACT_VIEW")]
     public async Task<Envelope> Summary([FromRoute] string? projectId, [FromQuery(Name = "projectId")] string? query)
     {

@@ -1,0 +1,178 @@
+@if(d){
+<div class="shell">
+<aside>
+ <div class="brand"><img src="/infrapulse.svg" alt="" width="40" height="40"> InfraPulse</div>
+ <div class="eyebrow">{{d.journey?'Mumbai · Segment A1':'Demonstration'}}</div>
+ <nav>@for(t of menu;track t){<button [class.active]="tab===t" (click)="go(t)">{{t}} @if(t==='Inbox'&&unread){<b>{{unread}}</b>}</button>}</nav>
+ <footer><strong>{{d.fullName}}</strong><small>{{d.role.replaceAll('_',' ')}}</small><button (click)="session.auth().logout()">Sign out</button></footer>
+</aside>
+<main>
+ <header><div><small>{{d.dutyStation}} · {{d.department}}</small><h1>{{tab}}</h1></div>
+ <button (click)="load()" [disabled]="busy()">Refresh</button></header>
+ <div class="metrics">@for(s of stats;track s[0]){<div><small>{{s[0]}}</small><strong>{{s[1]}}</strong></div>}</div>
+ @if(error()){<p class="warning" role="alert">{{error()}}</p>}
+ @if(feedback()){<p class="success" role="status">{{feedback()}}</p>}
+ @if(tab==='Inbox'){
+  <h2>Notifications</h2>
+  @for(n of d.notices;track n.id){
+   <button class="line" (click)="read(n)"><span><small>{{n.at|date:'medium'}} · {{n.subject}} · {{n.action}}</small>{{n.detail}}</span><b>{{n.resolvedAt?'Resolved':n.readAt?'Read':'Unread'}}</b></button>
+  }@empty{<p>No notifications for this account.</p>}
+ }@else if(tab==='Activity'){
+  <div class="tools">@if(!d.journey){<button (click)="download()">Export authorised history</button>}<label>Find activity<input type="search" (input)="query=$any($event.target).value"></label></div>
+  @for(e of d.events;track e.reference+e.subject){
+    @if(!query||[e.subject,e.action,e.actorId].join(' ').toLowerCase().includes(query.toLowerCase())){
+     <article><small>{{e.at|date:'medium'}} · {{e.actorId}} · {{e.subject}} · Rev {{e.version}}</small><strong>{{e.action}} {{e.status===200?'':'blocked'}}</strong> {{e.detail}}</article>
+    }
+  }@empty{<p>No recorded actions yet.</p>}
+ }@else if(tab==='Accounts'){
+  @for(u of d.accounts;track u.id){<article><strong>{{u.fullName}} · {{u.status}}</strong>{{u.dutyStation}} · {{u.department}}<small>{{u.role}} · Last login {{u.lastLoginAt?(u.lastLoginAt|date:'medium'):'pending'}}</small></article>}
+ }@else if(tab==='Organisations'){
+  @for(o of d.directories;track o.name){<article><strong>{{o.name}}</strong>{{o.departments.join(' · ')}}</article>}
+ }@else if(tab==='Projects'||finance){
+  @if(finance){<p class="warning">Claims and settlement remain locked until measurements are certified. Shift quantities carry no payment authority.</p>}
+  @for(p of projects;track p.id){
+   <article><small>{{p.projectCode}} · {{p.region}} {{p.primaryPincode}}</small><h2>{{p.projectName}}</h2>
+    <p>{{p.clientName}} @if(!d.journey){ · {{p.department}} · {{p.manager}}}</p>
+    <p>{{progress(p.id)}}% of planned length confirmed in shift reports</p><p>{{p.startDate|date}} – {{p.targetEndDate|date}} · Allocated {{money(p.allocated)}} @if(p.budget){ of {{money(p.budget)}} · Available {{money(p.budget-p.allocated)}} }</p>
+    @if(admin||duty==='Planner'||duty==='Supervisor'||duty==='Inspector'){
+     <p>Site photos · {{projectPhotos(p.id,'Pending')}} pending · {{projectPhotos(p.id,'Accepted')}} accepted · {{projectPhotos(p.id,'Returned')}} returned</p>
+    }
+    @if(!admin&&!finance){<button (click)="showProject(p)">Open work</button>}
+   </article>
+  }@empty{<p>No projects assigned.</p>}
+ }@else if(admin){
+  <h2>Contractor access</h2>
+  <p>Enable a verified company using the authorising reference. Suspension places affected work on hold.</p>
+  @for(c of d.companies;track c.id){
+   <article [attr.data-id]="c.id"><small>{{c.id}} · {{c.registrationNumber}} · {{c.status}}</small>
+   <h2>{{c.companyName}}</h2>{{c.profile.trade}} · {{c.contactPerson}} · {{c.city}}
+   <p>{{c.profile.years}} years · {{c.profile.workforce}} staff · {{c.profile.equipment}} · {{c.returned}} shifts returned</p>
+   @if(c.status==='VERIFIED'||c.status==='ACTIVE'){
+    @if(action===c.id){
+     <form #auth (submit)="$event.preventDefault();execute(c.status==='ACTIVE'?'suspend':'enable',c,auth)">
+      <label>Authority reference<input required minlength="4" name="reason"></label>
+      <button class="primary" [disabled]="busy()">Confirm decision</button><button type="button" (click)="begin('')">Cancel</button>
+     </form>
+    }@else{<button (click)="begin(c.id)">{{c.status==='ACTIVE'?'Suspend company':'Enable company'}}</button>}
+   }
+   </article>
+  }
+ }@else if(row;as r){
+   <button (click)="select('')">← Back to list</button>
+   <article>
+    <small>{{job(r).projectName}} · {{r.id}} · Rev {{r.version}}</small>
+    <h2>{{r.activity}} · {{r.zoneName}}</h2>
+    <p>{{company(r).companyName}} · {{r.state.replaceAll('_',' ')}} · {{r.done}} / {{r.quantity}} {{r.unit}} confirmed by supervisor</p>
+    @if(r.reason){<p class="warning">{{r.reason}}</p>}@else if(r.state==='ACCEPTED'){<p class="success">Ready for final start checks</p>}
+    @if(r.next==='Returned'){<p class="warning">Correction required · {{r.shifts[0].feedback}}</p>}
+    @if(!d.journey){
+    <div class="tools">
+    @if(!action){
+     @if(duty==='Planner'){
+      @if(r.state==='PLANNED'&&company(r).status==='ACTIVE'){<button class="primary" (click)="execute('assign',r)">Assign work</button>}
+      @if(!r.started){<button (click)="begin('link')">Link predecessor</button><button (click)="begin('reschedule')">Reschedule</button>}
+      <button (click)="begin('freeze')">Place site hold</button>
+     }
+     @if(duty==='Contractor'){
+      @if(r.state==='ASSIGNED'){<button class="primary" (click)="execute('accept',r)">Accept assignment</button><button (click)="begin('decline')">Decline</button>}
+      @if(r.state==='ACCEPTED'){<button class="primary" (click)="execute('start',r)">Request start</button>}
+      @if(r.state==='IN_PROGRESS'){
+       @if(!r.reason&&r.next!=='Submitted'){<button class="primary" (click)="begin('report')">{{r.next==='Returned'?'Correct shift':'Report progress'}}</button>}
+       @if(!r.reason){<button (click)="begin('receive')">Record delivery</button>}
+       <button (click)="begin('pause')">Pause work</button>
+      }
+      @if(r.state==='PAUSED'){<button (click)="begin('resume')">Resume work</button>}
+      @if(['ACCEPTED','IN_PROGRESS','PAUSED'].includes(r.state)&&(!r.changes.length||r.changes[0].state==='Rejected')){<button (click)="begin('propose')">Request scope change</button>}
+     }
+     @if(duty==='Supervisor'&&r.next==='Submitted'){<button class="primary" (click)="begin('confirm')">Confirm shift</button><button (click)="begin('return')">Return shift</button>}
+     @if(duty==='Contract officer'&&r.changes[0]?.state==='Pending'){<button (click)="begin('reject')">Reject change</button><button (click)="begin('authorise')">Record written authority</button>}
+    }
+    </div>
+    @if(action){
+     <form #f (submit)="$event.preventDefault();execute(action,r,f)">
+      <h3>{{action.toUpperCase()}} · {{r.id}}</h3>
+      @if(action==='report'||action==='propose'){<label>{{action==='report'?'Shift quantity':'Additional length'}} ({{r.unit}})<input type="number" name="quantity" step="0.01" min="0" required></label>}
+      @if(action==='report'){
+       <label>Crew<input required name="crew"></label><label>Plant and equipment<input required name="plant"></label><label>Material and batch<input required name="batch"></label>
+       <label>Weather<input required name="weather"></label><label>Obstruction<input required name="obstruction"></label>
+       <label>Downtime in minutes<input required name="idleMinutes" type="number" min="0" max="1440"></label><label>Handover notes<input required name="handover"></label>
+      }@else if(action==='receive'){
+       <label>Material<input required name="reason" minlength="4"></label>
+       <label>Batch reference<input required name="batch" maxlength="100"></label>
+       <label>Delivered quantity<input type="number" name="quantity" step=".01" min=".01" required></label>
+       <label>Delivery unit<select name="plant">@for(u of ['m³','kg','L','m','units'];track u){<option>{{u}}</option>}</select></label>
+      }@else if(action==='link'){
+       <label>Predecessor<select name="prior" required><option value="">Choose activity</option>@for(other of rows;track other.id){@if(other.zoneId===r.zoneId&&other.id!==r.id){<option [value]="other.id">{{other.activity}}</option>}}</select></label>
+      }@else{
+       @if(action==='reschedule'){<label>From (local)<input type="datetime-local" name="from" required></label><label>Until (local)<input type="datetime-local" name="until" required></label>}
+       <label>{{action==='authorise'?'Signed instruction reference':'Reason or review notes'}}<input required minlength="4" name="reason"></label>
+      }
+      <button class="primary" [disabled]="busy()">Save {{action}}</button><button (click)="begin('')" type="button">Cancel</button>
+     </form>
+    }
+    }
+   </article>
+   @if((duty==='Contractor'||duty==='Inspector')&&(!d.journey||!r.prior.length)){
+    @for(item of [r];track item.id){<site-photos [journey]="!!d.journey" [row]="item" [inspector]="duty==='Inspector'" (changed)="load()"/>}
+   }
+   <article><h2>Site brief</h2>
+   @if(d.journey){
+    <p>{{r.activity}} · {{r.specification}}</p>
+    @if(r.prior.length){<p>Predecessors · {{r.prior.join(', ')}}</p>}
+   }@else{
+   <p>{{r.drawing}} · {{r.specification}} · Package value {{money(r.amount)}}</p>
+   <p>{{job(r).region}} {{job(r).primaryPincode}} · {{r.centerLatitude}}, {{r.centerLongitude}} · Fictional boundary</p>
+   }
+   @if(!d.journey||duty==='Planner'){
+   <svg viewBox="0 0 600 108" aria-label="Fictional segment boundaries, north up" class="map">
+    @for(z of diagram;track z.zone){
+     <g [class.chosen]="z.zone===r.zoneId"><polygon [attr.points]="z.points"/><text [attr.x]="z.x" y="23" text-anchor="middle">{{z.label}}</text></g>
+    }
+   </svg>
+   }
+   @if(!d.journey){
+   <div class="tools" aria-label="Select a mapped segment">
+    @for(z of diagram;track z.zone){
+     <button [class.primary]="z.zone===r.zoneId" [attr.aria-pressed]="z.zone===r.zoneId" (click)="select(z.target)">{{z.label}}</button>
+    }
+   </div>
+   <p>{{r.permitRef}} expires {{r.permitUntil|date:'medium'}} · {{r.booking}}</p>
+   <p>Window {{r.from|date:'medium'}} – {{r.until|date:'medium'}} · Started {{r.started?(r.started|date:'medium'):'pending'}}</p>
+   <p>Predecessors · {{r.prior.join(', ')||'None'}}</p>
+   <p>{{company(r).profile.equipment}} · Registered crew · {{company(r).workers.join(', ')}}</p>
+   <details><summary>Equipment register</summary>@for(u of company(r).equipment;track u.id){<p>{{u.id}} · {{u.name}}</p>}</details>
+   }
+   @for(receipt of r.deliveries;track receipt.id){<p>{{receipt.received|date}} · {{receipt.material}} · {{receipt.quantity}} {{receipt.unit}} · {{receipt.batch}}</p>}
+   @if(!d.journey){@for(m of r.checks;track m.check){<small>{{m.due|date}} · {{m.check}}</small>}}
+   </article>
+   @if(!d.journey){@for(c of r.changes;track c.revision){<article><h3>Scope revision {{c.revision}} · {{c.state}}</h3>+{{c.extra}} {{r.unit}} · {{c.reason}} · {{c.instruction}}<small>Original scope and price stay in force pending full revalidation.</small></article>}}
+   @if(!d.journey||r.shifts.length){
+   <h2>Shift history</h2><p>Supervisor confirmation records progress. Technical certification requires a separate inspection.</p>
+   @for(s of r.shifts;track s.id){<article><small>{{s.at|date:'medium'}} · {{s.authorId}} {{s.correctsId?'· Correction':''}}</small>
+     <strong>{{s.quantity}} {{r.unit}} · {{s.state}}</strong>
+     @if(!d.journey){<p>{{s.crew}} · {{s.plant}} · {{s.batch}}</p><p>{{s.weather}} · {{s.obstruction}} · {{s.idleMinutes}} min idle</p>
+     <p>{{s.handover}}</p>}@if(s.feedback){<small>{{s.supervisorId}} · {{s.feedback}}</small>}
+   </article>}@empty{<p>No shift submitted.</p>}
+   }
+ }@else{
+  @if(duty==='Inspector'){<p>Select Photos to review to inspect submissions. Accepting a photo leaves technical clearance pending.</p>}
+  <div class="tools">
+   @if(!d.journey){<label>Project<select [value]="project" (change)="project=$any($event.target).value"><option value="">All assigned projects</option>@for(p of projects;track p.id){<option [value]="p.id">{{p.projectName}}</option>}</select></label>}
+   <label>Find work<input type="search" placeholder="PIN, segment, contractor" [value]="query" (input)="query=$any($event.target).value"></label>
+   @if(d.journey&&duty==='Inspector'){
+    <label>Queue<select [value]="mode" (change)="mode=$any($event.target).value"><option>All</option><option>Photos to review</option></select></label>
+   }@else if(!d.journey){<label>Queue<select [value]="mode" (change)="mode=$any($event.target).value">@for(m of (duty==='Inspector'?['All','Photos to review','Action needed','Blocked','Running']:['All','Action needed','Blocked','Running']);track m){<option>{{m}}</option>}</select></label>}
+  </div>
+  @for(r of work;track r.id){
+    <button [attr.data-id]="r.id" class="line" (click)="select(r.id)">
+     <span><small>{{job(r).region}} {{job(r).primaryPincode}} · {{r.id}} · {{company(r).companyName}}</small>
+      <strong>{{r.activity}} · {{r.zoneName}}</strong>
+      @if(r.photos?.length){<small>Site photos @for(p of r.photos;track p.stage){ · {{p.stage}} v{{p.revision}} {{p.decision}} {{p.needsRetake&&p.decision==='Pending'?'· Retake flagged':''}}}</small>}
+      @else if(duty==='Contractor'&&r.state==='IN_PROGRESS'&&!r.reason){<small>Upload site photos</small>}
+      <small [class.flag]="r.reason">{{r.reason||r.next||(d.journey?'':r.state==='IN_PROGRESS'?'Shift report due':'Final start checks available')}}</small></span>
+     <span class="end">{{r.state.replaceAll('_',' ')}}<small>{{r.done}} / {{r.quantity}} {{r.unit}} · {{r.until|date}}</small></span>
+    </button>
+  }@empty{<article>No work matches this queue.</article>}
+ }
+</main></div>
+}@else{<main>{{error()||'Opening your workspace…'}} @if(error()){<button (click)="load()">Retry</button>}</main>}

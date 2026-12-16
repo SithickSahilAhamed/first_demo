@@ -7,7 +7,17 @@ public record ReleaseRequest([Required(ErrorMessage = "Release decision is manda
 [Route("api/v1/work-assignments")]
 public class WorkAssignmentController(InfraDb context, AuditService logger, SchedulingService schedule) : Operations(context, logger)
 {
-    static void RequireOrder() => throw new ApiFailure("Issuance closed. Confirm a signed award and obtain a validated order and spatial release first.",422,new{order="BR-06 order required"});
+    async Task RequireOrder(string? assignment=null,string? project=null,string? zone=null,string? vendor=null,string? activity=null){
+        // A date-only legacy request never identifies a signed line, exact booking or grant revision.
+        var binding=assignment==null?null:await (from i in db.Set<DispatchItem>() join r in db.Executions on i.Id equals r.Id
+            join b in db.Bookings on r.BookingId equals b.Id where i.AssignmentId==assignment select new{r.Id,b.Status}).SingleOrDefaultAsync();
+        if(binding!=null)throw new ApiFailure("Open Dispatch and daily progress. Check current permits, holds and releases with the site lead.",422,
+            new{executionId=binding.Id,booking=binding.Status,next="/operations/execution",owner="Site lead"});
+        var candidate=project!=null&&await db.Bookings.AnyAsync(b=>b.ProjectId==project&&b.ZoneId==zone&&b.VendorId==vendor&&b.Activity==activity&&
+            b.Status=="RESERVED"&&db.Orders.Any(w=>w.Id==b.OrderId&&w.Status=="ACCEPTED"&&w.Revision==b.OrderRevision));
+        throw new ApiFailure(candidate?"Select the signed BOQ line and reservation in Dispatch.":SpatialDecision.Legacy,422,
+            new{order="BR-06 order required",next=candidate?"/operations/execution":"/operations/orders"});
+    }
     static readonly Dictionary<string, string[]> Transitions = new()
     {
         ["DRAFT"] = ["ASSIGNED", "CANCELLED"],
@@ -32,6 +42,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
     {
         a.Id,
         a.AssignmentCode,
+        executionId=db.Set<DispatchItem>().Where(i=>i.AssignmentId==a.Id&&db.Executions.Any(e=>e.Id==i.Id)).Select(i=>i.Id).FirstOrDefault(),
         a.ProjectId,
         projectCode = db.Projects.Where(p => p.Id == a.ProjectId).Select(p => p.ProjectCode).FirstOrDefault(),
         projectName = db.Projects.Where(p => p.Id == a.ProjectId).Select(p => p.ProjectName).FirstOrDefault(),
@@ -177,7 +188,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
                 vendorId = "The selected vendor is not associated with this project."
             });
         await PartyEligibility.Allocation(db,r.ProjectId,v.Id,z.Pincode!,r.WorkType);
-        RequireOrder();
+        await RequireOrder(null,r.ProjectId,z.Id,v.Id,r.WorkType);
         var name = SchedulingService.Name(r.WorkType);
         if (!await db.VendorServiceCategories.AnyAsync(c => c.VendorId == v.Id && c.ServiceCategory == r.WorkType))
             throw new ApiFailure($"Vendor '{v.CompanyName}' is not qualified for work category: {name}", 400, new
@@ -238,6 +249,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
     {
         var a = await Find(id);
         await Manage(a.ProjectId);
+        if(await db.OrderLinks.AnyAsync(l=>l.AssignmentId==id)||await db.Set<DispatchItem>().AnyAsync(i=>i.AssignmentId==id)) await RequireOrder(id);
         if (a.Status is "COMPLETED" or "CANCELLED")
             throw new ApiFailure("Cannot modify an assignment that is in terminal status: " + a.Status, 400, new
             {
@@ -260,10 +272,11 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
         var a = await Find(id);
         var old = a.Status;
         var next = r.Status;
-        if(old!=next && next is "ASSIGNED" or "IN_PROGRESS"){
+        if(old!=next && (await db.OrderLinks.AnyAsync(l=>l.AssignmentId==id)||await db.Set<DispatchItem>().AnyAsync(i=>i.AssignmentId==id))) await RequireOrder(id);
+        if(old!=next && next is "ASSIGNED" or "ACCEPTED" or "IN_PROGRESS" or "COMPLETED"){
             if(await db.Impacts.AnyAsync(i=>i.AssignmentId==id && i.Action=="HOLD"))
                 throw new ApiFailure("Revised boundary. Revalidate the planned work before starting.",422,new{map="On hold"});
-            RequireOrder();
+            await RequireOrder(id);
         }
         var today = DateOnly.FromDateTime(DateTime.Now);
         if (old != next && !Transitions[old].Contains(next))
@@ -322,6 +335,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
         else
         {
             await Manage(a.ProjectId);
+        if(await db.OrderLinks.AnyAsync(l=>l.AssignmentId==id)||await db.Set<DispatchItem>().AnyAsync(i=>i.AssignmentId==id)) await RequireOrder(id);
             if (next == "IN_PROGRESS")
                 a.ActualStartDate ??= today;
             if (next == "COMPLETED")
@@ -350,6 +364,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
     {
         var a = await Find(id);
         await Manage(a.ProjectId);
+        if(await db.OrderLinks.AnyAsync(l=>l.AssignmentId==id)||await db.Set<DispatchItem>().AnyAsync(i=>i.AssignmentId==id)) await RequireOrder(id);
         var old = a.Status;
         if (old == "COMPLETED")
             throw new ApiFailure("Cannot cancel an assignment that has already been completed.", 400, new
@@ -386,6 +401,7 @@ public class WorkAssignmentController(InfraDb context, AuditService logger, Sche
             {
                 decision = "Invalid release decision"
             });
+        if(r.Decision=="RELEASED"||await db.Set<DispatchItem>().AnyAsync(i=>i.AssignmentId==id)) await RequireOrder(id);
         a.ReleaseStatus = r.Decision;
         a.ReleasedBy = Actor;
         a.ReleasedAt = DateTimeOffset.UtcNow;

@@ -173,7 +173,7 @@ export const AuditTrailPage = () => {
         return element("span", { className: `px-2 py-0.5 rounded text-xs font-semibold border ${c.bg}` }, c.text);
     };
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Centralized Enterprise Audit Trail", subtitle: "Cryptographically verifiable, tamper-evident SHA-256 hash-chained compliance ledger across all platform domains.", badge: element("span", { className: "inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full" },
+        element(PageHeader, { title: "Audit trail", subtitle: "Find a change, see who made it and check the record history.", badge: element("span", { className: "inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full" },
                 element(Lock, { className: "w-3.5 h-3.5" }),
                 " SHA-256 Hash Chained"), actions: element("div", { className: "flex items-center gap-2" },
                 (hasPermission('VERIFY_AUDIT_INTEGRITY') || true) && (element("button", { onClick: handleVerifyChain, disabled: verifyingChain, className: "inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg shadow-sm bg-gradient-to-r from-blue-600 to-emerald-600 text-white hover:from-blue-700 hover:to-emerald-700 transition" },

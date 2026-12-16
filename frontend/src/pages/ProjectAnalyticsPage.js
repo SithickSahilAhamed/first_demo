@@ -61,7 +61,7 @@ export const ProjectAnalyticsPage = () => {
     const totalSettled = projects.reduce((acc, curr) => acc + (curr.simulatedSettledTotal || 0), 0);
     const totalOrders = projects.reduce((acc, curr) => acc + (curr.totalAssignments || 0), 0);
     return (element(PageContainer, null,
-        element(PageHeader, { title: "Project Performance & Delivery Velocity", subtitle: "Empirical operational progress, milestone execution velocity, and simulated financial governance.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
+        element(PageHeader, { title: "Project analytics", subtitle: "Compare completion, milestones and simulated payments.", badge: element("span", { className: "px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-full border border-blue-200 flex items-center gap-1.5" },
                 element(FolderKanban, { className: "w-3.5 h-3.5 text-blue-600" }),
                 projects.length,
                 " Master Projects"), actions: element("div", { className: "flex items-center gap-2" },

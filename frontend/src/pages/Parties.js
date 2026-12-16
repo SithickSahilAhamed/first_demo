@@ -2,7 +2,7 @@ import {element as h, localSignal, observe, authState} from '../view';
 import {backendClient as api} from '../services/api';
 
 const panel='border border-slate-200 bg-white text-slate-900 rounded-xl p-4 space-y-3 min-w-0';
-const captions={name:'Legal name',issuer:'Issuing authority',legalReference:'Legal reference',vendorId:'Linked vendor ID (optional)',parentId:'Prime party ID (specialists only)',contact:'Contact details',categories:'Work categories, comma separated',pins:'Six-digit PINs, comma separated',evidence:'Qualification document reference',validFrom:'Valid from',validTo:'Expires',token:'Private invitation code',partyId:'Party ID',email:'Registered representative email',expiresAt:'Invitation expiry',child:'Specialist ID',buyer:'Buyer ID',extent:'Order extent',work:'Permitted work',amount:'Proposed amount',start:'Start',end:'End'};
+const captions={name:'Legal name',issuer:'Issuing authority',legalReference:'Legal reference',vendorId:'Linked vendor ID (optional)',parentId:'Prime party ID (specialists only)',contact:'Contact details',categories:'Work categories, comma separated',pins:'Six-digit PINs, comma separated',evidence:'Qualification document reference',validFrom:'Valid from',validTo:'Expires',token:'Private invitation code',partyId:'Party ID',email:'Registered representative email',expiresAt:'Invitation expiry',orderId:'Accepted order ID',child:'Specialist ID',buyer:'Buyer ID',extent:'Order extent',work:'Permitted work',amount:'Proposed amount',start:'Start',end:'End'};
 const dates=['start','end','validFrom','validTo','expiresAt'];
 export function command(title,fields,submit,busy,initial={}){
     return h('form',{key:title,className:panel,onSubmit:e=>{
@@ -25,7 +25,10 @@ export function command(title,fields,submit,busy,initial={}){
 export function Parties(){
     const {user,hasPermission}=authState(), manage=hasPermission('MANAGE_DELEGATIONS');
     const [rows,setRows]=localSignal([]),[busy,setBusy]=localSignal(false),[notice,tell]=localSignal('');
-    const [selected,pick]=localSignal('');
+    const [selected,pick]=localSignal(''),[scopes,showScopes]=localSignal([]);
+    observe(()=>{let live=true;api.get('/v1/parties/specialist-scopes').then(r=>{if(live)showScopes(r.data.data)}).catch(()=>{if(live)showScopes([])});
+        return ()=>{live=false};
+    },[user.id]);
     const load=async()=>{
         try{setRows((await api.get('/v1/parties')).data.data);}
         catch(e){setRows([]);tell('Only invited membership is available without project scope.');}
@@ -44,6 +47,8 @@ export function Parties(){
         h('h1',{className:'text-2xl font-bold'},'Organisations and representatives'),
         h('p',null,'Use document references only. Times use this device’s time zone. Confirm the project in the verification dialog.'),
         h('p',{role:'status',className:'font-semibold'},notice),
+        scopes.length>0&&h('section',{},h('h2',{},'Approved specialist work'),
+            scopes.map(s=>h('p',{key:s.orderId},[s.orderId,s.segmentId,s.work,s.start,s.end,s.amount].join(' · ')))),
         command('Accept invitation',['partyId','token'],x=>send('accept',x),busy),
         manage&&command('Register qualification',fields,x=>send('qualify',x),busy),
         ...rows.map(row=>{
@@ -63,7 +68,7 @@ export function Parties(){
                     manage&&change('verify','Verify representation',['reason'],{},{labels:{reason:'Representative proof reference'}}),
                     manage&&change('suspend','Suspend eligibility'),
                     manage&&change('review','Review latest specialist proposal'),
-                    user.role==='VENDOR'&&command('Propose specialist',['child','buyer','work','extent','start','end','amount'],x=>send('delegate',{id,scope:{parent:partyId,...x}},revision),busy),
+                    user.role==='VENDOR'&&command('Propose specialist',['orderId','child','buyer','work','extent','start','end','amount'],x=>send('delegate',{id,scope:{parent:partyId,...x}},revision),busy),
                     h('h3',null,'Decision history'),
                     ...row.history.map(d=>h('p',{key:d.id},[d.revision,d.action,d.actorId,d.reason,d.proposal].filter(Boolean).join(' · ')))));
         }));

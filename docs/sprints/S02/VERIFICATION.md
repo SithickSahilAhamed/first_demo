@@ -41,7 +41,7 @@ The QA dry run and built-in --rehearse-new checks validated this exact target be
 
 ## Final integrated regression
 
-14 December 2026. Console log in `%LOCALAPPDATA%\InfraPulse Recovery 02\final02.log`. This record contains results from a single combined run. Earlier package checks above are separate runs.
+14 December 2026. Console log in `C:\Users\sabee\AppData\Local\InfraPulse Recovery 02\final02.log`. This record contains results from a single combined run. Earlier package checks above are separate runs.
 
 | Command or script | Outcome | Observed checks |
 | --- | --- | --- |
@@ -79,6 +79,6 @@ A final change connected the vendor picker to the qualification service. PASS `n
 
 Nine further scenarios passed. The picker excluded both unverified and specialist vendors in the fixture. An officer registered an organisation with step-up and verified it after reload. The officer preserved and released evidence through the second workspace. Long project text and keyboard navigation were exercised. Denied and unsupported location states passed in portrait with accessibility tree checks, language switch, dialog-width checks, rotation, retained draft and focus restoration. Final automated result 194/194. These are browser checks, not a measure of requirement completion.
 
-MOBILE_MATRIX.csv contains 35 baseline records, 194 final records and three blocked human checks. Screenshot references resolve beneath `%LOCALAPPDATA%\InfraPulse Recovery 02`. All 229 referenced synthetic screenshots were found and nonempty. Screenshots and raw console logs stay local and outside the ZIP. The cause column identifies the furthest measured element or reports a fit. An element extending inside a scrolling region does not automatically indicate a page defect. This sample cannot certify every control, interaction or language.
+MOBILE_MATRIX.csv contains 35 baseline records, 194 final records and three blocked human checks. Screenshot references resolve beneath `C:\Users\sabee\AppData\Local\InfraPulse Recovery 02`. All 229 referenced synthetic screenshots were found and nonempty. Screenshots and raw console logs stay local and outside the ZIP. The cause column identifies the furthest measured element or reports a fit. An element extending inside a scrolling region does not automatically indicate a page defect. This sample cannot certify every control, interaction or language.
 
 Final guarded SQL snapshot at 21:59 local time showed 143 events and 143 distinct sequence numbers with head 143. All 16 hold events had operation, grant, party, correlation and both revisions. No active hold, duplicate open case, committed rollback event, untrusted foreign key or disabled check constraint was present. The immutable original signature remained. The test listeners on 8181 and 8182 were stopped. SQL Server was left running.
